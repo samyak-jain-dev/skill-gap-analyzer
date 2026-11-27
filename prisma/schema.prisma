@@ -1,0 +1,474 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SkillCategory {
+  TECHNICAL
+  NON_TECHNICAL
+  SOFT_SKILL
+  DOMAIN_KNOWLEDGE
+}
+
+enum SkillImportance {
+  ESSENTIAL
+  IMPORTANT
+  NICE_TO_HAVE
+}
+
+enum VerificationStatus {
+  SELF_REPORTED
+  RESUME_EXTRACTED
+  ASSESSMENT_VERIFIED
+  CHALLENGED
+}
+
+enum AssessmentStatus {
+  PENDING
+  IN_PROGRESS
+  PASSED
+  FAILED
+  NEEDS_REVIEW
+}
+
+enum RoadmapStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  SUPERSEDED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+  SKIPPED
+  NEEDS_REINFORCEMENT
+}
+
+enum TaskPriority {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum NotificationType {
+  READINESS_ALERT
+  SKILL_GAP_CHANGE
+  WEEKLY_REPORT
+  INACTIVITY_REMINDER
+  RESUME_PARSED
+  ROADMAP_UPDATED
+  MARKET_TREND
+}
+
+model User {
+  id                  String   @id @default(cuid())
+  email               String   @unique
+  passwordHash        String
+  fullName            String
+  avatarUrl           String?
+  role                String   @default("USER")
+  lastActiveAt        DateTime @default(now())
+  inactivityReminders Boolean  @default(true)
+  emailNotifications  Boolean  @default(true)
+  preferredTheme      String   @default("system")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  profile               UserProfile?
+  skills                UserSkill[]
+  assessments           SkillAssessment[]
+  resumes               Resume[]
+  jobDescriptions       JobDescription[]
+  skillGapReports       SkillGapReport[]
+  roadmaps              LearningRoadmap[]
+  progressRecords       ProgressRecord[]
+  notifications         Notification[]
+  conversations         AIConversationHistory[]
+  automationExecutions  AutomationExecution[]
+
+  @@index([email])
+  @@index([lastActiveAt])
+}
+
+model UserProfile {
+  id                     String   @id @default(cuid())
+  userId                 String   @unique
+  headline               String?
+  bio                    String?
+  location               String?
+  currentRole            String?
+  yearsExperience        Float    @default(0)
+  careerStage            String   @default("FRESHER")
+  targetRoleId           String?
+  secondaryRoleIds       Json     @default("[]")
+  education              Json     @default("[]")
+  experience             Json     @default("[]")
+  projects               Json     @default("[]")
+  certifications         Json     @default("[]")
+  interests              Json     @default("[]")
+  careerGoals            String?
+  githubUrl              String?
+  linkedinUrl            String?
+  portfolioUrl           String?
+  weeklyStudyHours       Int      @default(10)
+  preferredLearningStyle String   @default("PROJECT_BASED")
+  completenessScore      Float    @default(20)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetRole CareerRole? @relation(fields: [targetRoleId], references: [id], onDelete: SetNull)
+
+  @@index([targetRoleId])
+}
+
+model Skill {
+  id                    String        @id @default(cuid())
+  slug                  String        @unique
+  name                  String        @unique
+  category              SkillCategory
+  subcategory           String        @default("General")
+  aliases               Json          @default("[]")
+  description           String
+  isOutdated            Boolean       @default(false)
+  modernReplacementSlug String?
+  demandTrend           String        @default("STABLE")
+  embedding             Json?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  userSkills        UserSkill[]
+  requiredInRoles   RequiredSkill[]
+  assessments       SkillAssessment[]
+  learningResources LearningResource[]
+  roadmapTasks      RoadmapTask[]
+  progressRecords   ProgressRecord[]
+
+  @@index([category])
+  @@index([slug])
+  @@index([isOutdated])
+}
+
+model UserSkill {
+  id                 String             @id @default(cuid())
+  userId             String
+  skillId            String
+  selfReportedLevel  Int                @default(1)
+  verifiedLevel      Int?
+  effectiveLevel     Float              @default(1)
+  confidenceScore    Float              @default(0.5)
+  verificationStatus VerificationStatus @default(SELF_REPORTED)
+  evidenceSources    Json               @default("[]")
+  yearsUsed          Float              @default(0)
+  lastAssessedAt     DateTime?
+  userChallengeNote  String?
+  challengedLevel    Int?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skillId])
+  @@index([userId])
+  @@index([skillId])
+  @@index([verificationStatus])
+}
+
+model CareerRole {
+  id                        String   @id @default(cuid())
+  slug                      String   @unique
+  title                     String
+  domain                    String
+  seniorityLevel            String   @default("Entry to Mid-Level")
+  description               String
+  averageSalaryRange        String
+  demandOutlook             String
+  frameworkSource           String
+  frameworkUrl              String
+  frameworkDate             String
+  alternativeRoleSlugs      Json     @default("[]")
+  recommendedCertifications Json     @default("[]")
+  portfolioProjectIdeas     Json     @default("[]")
+  toolsAndTech              Json     @default("[]")
+  embedding                 Json?
+  isCustom                  Boolean  @default(false)
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  requiredSkills  RequiredSkill[]
+  targetedByUsers UserProfile[]
+  skillGapReports SkillGapReport[]
+  roadmaps        LearningRoadmap[]
+
+  @@index([domain])
+  @@index([slug])
+}
+
+model RequiredSkill {
+  id               String          @id @default(cuid())
+  careerRoleId     String
+  skillId          String
+  requiredLevel    Int             @default(3)
+  importance       SkillImportance @default(IMPORTANT)
+  weight           Float           @default(0.7)
+  rationale        String
+  sourceCitation   String
+  lastVerifiedDate String
+  createdAt        DateTime        @default(now())
+
+  careerRole CareerRole @relation(fields: [careerRoleId], references: [id], onDelete: Cascade)
+  skill      Skill      @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([careerRoleId, skillId])
+  @@index([careerRoleId])
+  @@index([importance])
+}
+
+model SkillAssessment {
+  id             String           @id @default(cuid())
+  userId         String
+  skillId        String
+  difficulty     String           @default("INTERMEDIATE")
+  assessmentType String           @default("QUIZ")
+  title          String
+  questions      Json
+  userAnswers    Json?
+  scorePercent   Float?
+  awardedLevel   Int?
+  status         AssessmentStatus @default(PENDING)
+  weakTopics     Json             @default("[]")
+  aiFeedback     String?
+  startedAt      DateTime         @default(now())
+  completedAt    DateTime?
+  createdAt      DateTime         @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@index([userId, skillId])
+  @@index([status])
+}
+
+model Resume {
+  id                   String    @id @default(cuid())
+  userId               String
+  fileName             String
+  fileType             String
+  fileSizeBytes        Int
+  rawText              String
+  extractedData        Json
+  missingSections      Json      @default("[]")
+  extractionConfidence Float     @default(0.85)
+  aiEngineUsed         String
+  isConfirmed          Boolean   @default(false)
+  confirmedAt          DateTime?
+  createdAt            DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model JobDescription {
+  id                    String   @id @default(cuid())
+  userId                String
+  title                 String
+  company               String   @default("Target Employer")
+  sourceUrl             String?
+  rawText               String
+  extractedRequirements Json
+  compatibilityScore    Float
+  matchedSkills         Json
+  missingSkills         Json
+  weakSkills            Json
+  improvementPlan       Json
+  applicationReady      Boolean  @default(false)
+  readinessSummary      String
+  aiEngineUsed          String   @default("Hybrid")
+  createdAt             DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model SkillGapReport {
+  id                    String   @id @default(cuid())
+  userId                String
+  careerRoleId          String
+  skillMatchPercent     Float
+  careerReadinessScore  Float
+  verificationCoverage  Float
+  portfolioScore        Float
+  masteredSkills        Json
+  weakSkills            Json
+  missingCriticalSkills Json
+  outdatedSkills        Json
+  categoryBreakdown     Json
+  scoringExplanation    Json
+  missingInfoWarnings   Json     @default("[]")
+  recommendedNextAction String
+  triggerSource         String   @default("MANUAL")
+  aiEngineUsed          String
+  createdAt             DateTime @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  careerRole CareerRole @relation(fields: [careerRoleId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([careerRoleId])
+}
+
+model LearningResource {
+  id             String   @id @default(cuid())
+  skillId        String
+  title          String
+  provider       String
+  url            String
+  resourceType   String
+  difficulty     String   @default("INTERMEDIATE")
+  estimatedHours Float    @default(6)
+  isFree         Boolean  @default(true)
+  description    String
+  tags           Json     @default("[]")
+  embedding      Json?
+  createdAt      DateTime @default(now())
+
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@index([skillId])
+  @@index([resourceType])
+}
+
+model LearningRoadmap {
+  id                  String        @id @default(cuid())
+  userId              String
+  careerRoleId        String
+  reportId            String?
+  title               String
+  status              RoadmapStatus @default(ACTIVE)
+  totalEstimatedHours Float
+  weeklyHoursTarget   Int           @default(10)
+  estimatedWeeks      Int
+  completionPercent   Float         @default(0)
+  milestones          Json          @default("[]")
+  adaptationHistory   Json          @default("[]")
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  careerRole CareerRole    @relation(fields: [careerRoleId], references: [id], onDelete: Cascade)
+  tasks      RoadmapTask[]
+
+  @@index([userId, status])
+}
+
+model RoadmapTask {
+  id             String       @id @default(cuid())
+  roadmapId      String
+  skillId        String?
+  weekNumber     Int
+  dayNumber      Int          @default(1)
+  title          String
+  description    String
+  taskType       String
+  priority       TaskPriority @default(MEDIUM)
+  estimatedHours Float        @default(2)
+  targetLevel    Int          @default(3)
+  resources      Json         @default("[]")
+  deliverable    String?
+  codingPrompt   String?
+  status         TaskStatus   @default(TODO)
+  completedAt    DateTime?
+  orderIndex     Int          @default(0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  roadmap         LearningRoadmap  @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  skill           Skill?           @relation(fields: [skillId], references: [id], onDelete: SetNull)
+  progressRecords ProgressRecord[]
+
+  @@index([roadmapId, weekNumber])
+  @@index([status])
+}
+
+model ProgressRecord {
+  id            String   @id @default(cuid())
+  userId        String
+  roadmapTaskId String?
+  skillId       String?
+  activityType  String
+  minutesSpent  Int      @default(30)
+  previousScore Float?
+  newScore      Float?
+  evidenceUrl   String?
+  notes         String?
+  metadata      Json?
+  recordedAt    DateTime @default(now())
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roadmapTask RoadmapTask? @relation(fields: [roadmapTaskId], references: [id], onDelete: SetNull)
+  skill       Skill?       @relation(fields: [skillId], references: [id], onDelete: SetNull)
+
+  @@index([userId, recordedAt])
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  userId      String
+  type        NotificationType
+  title       String
+  message     String
+  severity    String           @default("INFO")
+  actionUrl   String?
+  actionLabel String?
+  metadata    Json?
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+}
+
+model AIConversationHistory {
+  id                  String   @id @default(cuid())
+  userId              String
+  sessionId           String   @default("default")
+  role                String
+  content             String
+  contextSnapshot     Json?
+  citations           Json?
+  geminiInteractionId String?
+  createdAt           DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sessionId, createdAt])
+}
+
+model AutomationExecution {
+  id             String   @id @default(cuid())
+  userId         String?
+  automationType String
+  triggerEvent   String
+  status         String   @default("COMPLETED")
+  summary        String
+  details        Json?
+  durationMs     Int      @default(0)
+  executedAt     DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, executedAt])
+  @@index([automationType])
+}
