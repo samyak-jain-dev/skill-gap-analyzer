@@ -103,7 +103,10 @@ export default function SkillBridgeApp() {
     return (
       <AuthLanding
         roles={data.roles || []}
-        onAuthenticated={() => {
+        onAuthenticated={(initialSection) => {
+          if (initialSection) {
+            handleNavigate(initialSection);
+          }
           setLoading(true);
           void loadDashboard();
         }}

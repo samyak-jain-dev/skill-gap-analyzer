@@ -2,31 +2,47 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Modern Web Guidance (dark-mode): Apply color-scheme on :root with prefers-color-scheme fallback */
+/* Modern Web Guidance (dark-mode & physics-based-easing): Root color-scheme + reusable physics spring easing */
 :root {
   color-scheme: light dark;
-  --background: 210 33% 99%;
-  --foreground: 224 47% 11%;
+  --background: 220 45% 98.5%;
+  --foreground: 217 77% 10%;
   --card: 0 0% 100%;
-  --card-foreground: 224 47% 11%;
+  --card-foreground: 217 77% 10%;
   --popover: 0 0% 100%;
-  --popover-foreground: 224 47% 11%;
-  --primary: 226 71% 48%;
+  --popover-foreground: 217 77% 10%;
+  --primary: 221 83% 53%;
   --primary-foreground: 210 40% 98%;
-  --secondary: 214 32% 95%;
-  --secondary-foreground: 222 47% 14%;
-  --muted: 214 32% 95%;
-  --muted-foreground: 215 19% 42%;
-  --accent: 226 70% 95%;
-  --accent-foreground: 226 71% 38%;
+  --secondary: 218 42% 95%;
+  --secondary-foreground: 217 77% 12%;
+  --muted: 218 38% 95%;
+  --muted-foreground: 215 18% 42%;
+  --accent: 221 75% 95%;
+  --accent-foreground: 221 83% 43%;
   --destructive: 0 78% 54%;
   --destructive-foreground: 210 40% 98%;
-  --border: 214 28% 88%;
-  --input: 214 28% 88%;
-  --ring: 226 71% 48%;
-  --radius: 0.75rem;
+  --border: 216 28% 88%;
+  --input: 216 28% 88%;
+  --ring: 221 83% 53%;
+  --radius: 0.875rem;
 
-  --brand-accent-light: #2563eb;
+  /* SkillAnalytic-inspired vibrant category tokens */
+  --sa-ink: #06162f;
+  --sa-blue: #2463eb;
+  --sa-green: #5dab00;
+  --sa-gold: #f6b73c;
+  --sa-purple: #7c3aed;
+  --sa-orange: #f97316;
+  --sa-teal: #14b8a6;
+
+  /* Physics-based spring curve (linear() with gentle overshoot settle) */
+  --spring-easing: linear(
+    0, 0.009 0.8%, 0.038 1.7%, 0.154 3.6%, 0.806 11.4%, 1.015 14.8%,
+    1.088 17.3%, 1.108 19.4%, 1.096 22.1%, 1.032 28.4%, 0.992 34.7%,
+    0.988 40.2%, 1.003 52.5%, 0.999 68%, 1
+  );
+
+  --brand-accent-light: #2463eb;
   --brand-accent-dark: #60a5fa;
   --accent-color-token: var(--brand-accent-light);
   --scrollbar-track: #f1f5f9;
@@ -36,30 +52,43 @@
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
+@supports not (animation-timing-function: linear(0, 1)) {
+  :root {
+    --spring-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
-    --background: 224 45% 7%;
-    --foreground: 213 31% 95%;
-    --card: 224 40% 10%;
-    --card-foreground: 213 31% 95%;
-    --popover: 224 40% 10%;
-    --popover-foreground: 213 31% 95%;
+    --background: 222 48% 6.5%;
+    --foreground: 213 31% 96%;
+    --card: 222 42% 9.5%;
+    --card-foreground: 213 31% 96%;
+    --popover: 222 42% 9.5%;
+    --popover-foreground: 213 31% 96%;
     --primary: 217 91% 64%;
     --primary-foreground: 224 47% 9%;
-    --secondary: 222 32% 16%;
-    --secondary-foreground: 213 31% 95%;
-    --muted: 222 32% 15%;
-    --muted-foreground: 215 20% 68%;
+    --secondary: 222 32% 15.5%;
+    --secondary-foreground: 213 31% 96%;
+    --muted: 222 32% 14.5%;
+    --muted-foreground: 215 20% 69%;
     --accent: 222 38% 18%;
     --accent-foreground: 217 91% 76%;
     --destructive: 0 72% 56%;
     --destructive-foreground: 210 40% 98%;
-    --border: 220 26% 20%;
-    --input: 220 26% 20%;
+    --border: 220 26% 19.5%;
+    --input: 220 26% 19.5%;
     --ring: 217 91% 64%;
     --accent-color-token: var(--brand-accent-dark);
-    --scrollbar-track: #111827;
+    --scrollbar-track: #0f172a;
     --scrollbar-thumb: #64748b;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+  @media (prefers-reduced-motion: reduce) {
+    scroll-behavior: auto;
   }
 }
 
@@ -69,27 +98,27 @@ html.light {
 
 html.dark {
   color-scheme: dark;
-  --background: 224 45% 7%;
-  --foreground: 213 31% 95%;
-  --card: 224 40% 10%;
-  --card-foreground: 213 31% 95%;
-  --popover: 224 40% 10%;
-  --popover-foreground: 213 31% 95%;
+  --background: 222 48% 6.5%;
+  --foreground: 213 31% 96%;
+  --card: 222 42% 9.5%;
+  --card-foreground: 213 31% 96%;
+  --popover: 222 42% 9.5%;
+  --popover-foreground: 213 31% 96%;
   --primary: 217 91% 64%;
   --primary-foreground: 224 47% 9%;
-  --secondary: 222 32% 16%;
-  --secondary-foreground: 213 31% 95%;
-  --muted: 222 32% 15%;
-  --muted-foreground: 215 20% 68%;
+  --secondary: 222 32% 15.5%;
+  --secondary-foreground: 213 31% 96%;
+  --muted: 222 32% 14.5%;
+  --muted-foreground: 215 20% 69%;
   --accent: 222 38% 18%;
   --accent-foreground: 217 91% 76%;
   --destructive: 0 72% 56%;
   --destructive-foreground: 210 40% 98%;
-  --border: 220 26% 20%;
-  --input: 220 26% 20%;
+  --border: 220 26% 19.5%;
+  --input: 220 26% 19.5%;
   --ring: 217 91% 64%;
   --accent-color-token: var(--brand-accent-dark);
-  --scrollbar-track: #111827;
+  --scrollbar-track: #0f172a;
   --scrollbar-thumb: #64748b;
 }
 
@@ -117,7 +146,339 @@ html.dark {
   }
 }
 
-/* Modern Web Guidance (dialog): Prevent page scroll chaining under modal <dialog> without locking body */
+/* ==========================================================================
+   3D Tactile Physics-Spring Buttons (.btn-3d)
+   Compositor-friendly transform + specular rim highlight + smooth press feel
+   ========================================================================== */
+.btn-3d {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* Non-motion color/shadow transitions stay enabled even under reduced motion */
+  transition:
+    background-color 0.24s ease,
+    color 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      transform 0.48s var(--spring-easing),
+      background-color 0.24s ease,
+      color 0.24s ease,
+      border-color 0.24s ease,
+      box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+.btn-3d::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgb(255 255 255 / 0.22) 48%,
+    transparent 76%
+  );
+  transform: translate3d(-120%, 0, 0);
+  pointer-events: none;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+.btn-3d:hover:not(:disabled)::before {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translate3d(120%, 0, 0);
+  }
+}
+
+.btn-3d:hover:not(:disabled) {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translate3d(0, -2.5px, 0) scale(1.015);
+  }
+}
+
+.btn-3d:active:not(:disabled) {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translate3d(0, 1.5px, 0) scale(0.975);
+    transition-duration: 0.14s;
+  }
+}
+
+.btn-3d-primary {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 10px 24px -6px rgb(36 99 235 / 0.42),
+    0 3px 0 0 rgb(29 78 216 / 0.85);
+}
+
+.btn-3d-primary:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 18px 34px -6px rgb(36 99 235 / 0.52),
+    0 4px 0 0 rgb(29 78 216 / 0.9);
+}
+
+.btn-3d-primary:active:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 6px 14px -4px rgb(36 99 235 / 0.4),
+    0 1px 0 0 rgb(29 78 216 / 0.9);
+}
+
+/* SkillAnalytic-inspired deep navy -> vibrant lime-emerald morph CTA */
+.btn-3d-emerald {
+  background-color: #06162f;
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 18px 38px -8px rgb(6 22 47 / 0.34),
+    0 3px 0 0 #020817;
+}
+
+html.dark .btn-3d-emerald {
+  background-color: #5dab00;
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 18px 38px -8px rgb(93 171 0 / 0.38),
+    0 3px 0 0 #3f7500;
+}
+
+.btn-3d-emerald:hover:not(:disabled) {
+  background-color: #5dab00;
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 22px 44px -8px rgb(93 171 0 / 0.44),
+    0 4px 0 0 #3f7500;
+}
+
+.btn-3d-surface {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    0 6px 16px -4px rgb(15 23 42 / 0.08);
+}
+
+html.dark .btn-3d-surface {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 8px 20px -4px rgb(0 0 0 / 0.35);
+}
+
+/* ==========================================================================
+   3D Perspective Tilt Stage, Specular Glare & Atmospheric Hero Mesh
+   ========================================================================== */
+.sa-hero-surface {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(48rem 28rem at 12% 14%, rgb(93 171 0 / 0.14), transparent 70%),
+    radial-gradient(52rem 32rem at 85% 18%, rgb(36 99 235 / 0.18), transparent 72%),
+    radial-gradient(42rem 28rem at 68% 88%, rgb(124 58 237 / 0.13), transparent 72%),
+    hsl(var(--background));
+}
+
+.sa-hero-grid-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgb(36 99 235 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(36 99 235 / 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.72), transparent 82%);
+}
+
+.tilt-3d-stage {
+  perspective: 1150px;
+}
+
+.tilt-3d-body {
+  --rx: 0deg;
+  --ry: 0deg;
+  --glare-x: 50%;
+  --glare-y: 50%;
+  --glare-opacity: 0;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: box-shadow 0.35s ease, border-color 0.28s ease;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0);
+    transition:
+      transform 0.42s var(--spring-easing),
+      box-shadow 0.35s ease,
+      border-color 0.28s ease;
+  }
+}
+
+.tilt-3d-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--glare-opacity);
+  background: radial-gradient(
+    360px circle at var(--glare-x) var(--glare-y),
+    rgb(255 255 255 / 0.26),
+    transparent 65%
+  );
+  transition: opacity 0.3s ease;
+}
+
+html.dark .tilt-3d-glare {
+  background: radial-gradient(
+    360px circle at var(--glare-x) var(--glare-y),
+    rgb(96 165 250 / 0.18),
+    transparent 65%
+  );
+}
+
+.depth-layer-1 {
+  transform: translateZ(18px);
+}
+
+.depth-layer-2 {
+  transform: translateZ(34px);
+}
+
+.depth-layer-3 {
+  transform: translateZ(52px);
+}
+
+/* Continuous 3D orbital ambient float — opt-in via prefers-reduced-motion: no-preference and pauseable */
+@keyframes float-3d-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 38px) rotateX(0deg);
+  }
+  50% {
+    transform: translate3d(0, -8px, 46px) rotateX(2deg);
+  }
+}
+
+@keyframes orbit-tilt-pulse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, -18px) rotate(-4deg) scale(1);
+  }
+  50% {
+    transform: translate3d(0, 4px, -18px) rotate(-2deg) scale(1.015);
+  }
+}
+
+.sa-float-badge {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: float-3d-slow 6s ease-in-out infinite;
+  }
+}
+
+.sa-float-badge-delayed {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: float-3d-slow 7.2s ease-in-out -3.2s infinite;
+  }
+}
+
+.sa-orbit-ring {
+  transform: rotate(-4deg);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: orbit-tilt-pulse 9s ease-in-out infinite;
+  }
+}
+
+[data-motion-paused="true"] .sa-float-badge,
+[data-motion-paused="true"] .sa-float-badge-delayed,
+[data-motion-paused="true"] .sa-orbit-ring {
+  animation-play-state: paused;
+}
+
+/* ==========================================================================
+   #assessment-categories 5-Pillar 3D Cards & Scroll Entry Reveal
+   ========================================================================== */
+.sa-category-card {
+  --cat-accent: #2463eb;
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.65rem;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  box-shadow: 0 14px 36px -10px rgb(8 23 47 / 0.08);
+  transition:
+    border-color 0.28s ease,
+    box-shadow 0.35s ease;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      transform 0.5s var(--spring-easing),
+      border-color 0.28s ease,
+      box-shadow 0.35s ease;
+  }
+}
+
+.sa-category-card::before {
+  content: "";
+  position: absolute;
+  right: -4.25rem;
+  top: -4.25rem;
+  width: 11rem;
+  height: 11rem;
+  border-radius: 9999px;
+  background: var(--cat-accent);
+  opacity: 0.14;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      transform 0.55s var(--spring-easing),
+      opacity 0.3s ease;
+  }
+}
+
+.sa-category-card:hover {
+  border-color: color-mix(in srgb, var(--cat-accent) 52%, transparent);
+  box-shadow: 0 26px 54px -14px rgb(8 23 47 / 0.18);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+.sa-category-card:hover::before {
+  opacity: 0.24;
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(1.22);
+  }
+}
+
+/* Scroll-Driven Entry Reveal (Modern Web Guidance `scroll-entry-exit-effects`) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes card-3d-entry {
+      from {
+        opacity: 0.35;
+        transform: translate3d(0, 26px, 0) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    .scroll-3d-reveal {
+      animation: card-3d-entry auto linear backwards;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 32%;
+    }
+  }
+}
+
+/* Modern Web Guidance (dialog): Prevent page scroll chaining under modal <dialog> */
 dialog:modal {
   overscroll-behavior: contain;
 }
@@ -129,7 +490,7 @@ dialog::backdrop {
   backdrop-filter: blur(4px);
 }
 
-/* Modern Web Guidance (tabs): Accessible shape indicator via border-block-end so Forced Colors preserves it */
+/* Modern Web Guidance (tabs): Accessible shape indicator via border-block-end */
 [role="tab"] {
   position: relative;
 }
