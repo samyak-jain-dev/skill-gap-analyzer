@@ -4,8 +4,18 @@ import { GoogleGenAI } from "@google/genai";
 
 let runtimeApiKeyOverride: string | null = null;
 let runtimeModelOverride: string | null = null;
+let activeHealthyModel: string | null = null;
 let lastVerificationState: "verified" | "failed" | "untested" = "untested";
 let lastVerificationError: string | null = null;
+
+export const GEMINI_FALLBACK_CHAIN = [
+  "gemini-4-hydrogen",
+  "gemini-3.5-flash-lite",
+  "gemini-4-argon",
+  "gemini-4-neon",
+  "gemini-3.1-flash-lite",
+  "gemma-4-26b-a4b-it",
+] as const;
 
 function readEnvLocalValue(keyName: string): string | null {
   try {
@@ -82,13 +92,21 @@ export function setRuntimeGeminiConfig(apiKey?: string, model?: string) {
     } else {
       runtimeModelOverride = requested;
     }
+    activeHealthyModel = null;
   }
   persistGeminiConfigToEnvLocal(apiKey, runtimeModelOverride || model);
 }
 
-export function recordGeminiVerificationResult(ok: boolean, errorMessage?: string) {
+export function recordGeminiVerificationResult(
+  ok: boolean,
+  errorMessage?: string,
+  resolvedModel?: string
+) {
   lastVerificationState = ok ? "verified" : "failed";
   lastVerificationError = ok ? null : errorMessage || "Connection failed";
+  if (ok && resolvedModel) {
+    activeHealthyModel = resolvedModel;
+  }
 }
 
 export function getEffectiveApiKey(): string | null {
@@ -113,6 +131,37 @@ export function getEffectiveGeminiModel(): string {
   return raw;
 }
 
+/**
+ * Builds an ordered list of candidate models starting with the last known healthy model
+ * or user's configured model, followed by high-availability fallback models so 503/429
+ * capacity spikes on a single model never break user workflows.
+ */
+export function getCandidateModelList(): string[] {
+  const preferred = getEffectiveGeminiModel();
+  const ordered: string[] = [];
+  if (activeHealthyModel) ordered.push(activeHealthyModel);
+  if (!ordered.includes(preferred)) ordered.push(preferred);
+  for (const fb of GEMINI_FALLBACK_CHAIN) {
+    if (!ordered.includes(fb)) ordered.push(fb);
+  }
+  return ordered;
+}
+
+function isRetryableModelError(err: unknown): boolean {
+  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return (
+    msg.includes("503") ||
+    msg.includes("high demand") ||
+    msg.includes("overloaded") ||
+    msg.includes("unavailable") ||
+    msg.includes("429") ||
+    msg.includes("resource_exhausted") ||
+    msg.includes("quota") ||
+    msg.includes("404") ||
+    msg.includes("not found")
+  );
+}
+
 export function isGeminiConfigured(): boolean {
   return Boolean(getEffectiveApiKey()) && lastVerificationState !== "failed";
 }
@@ -126,7 +175,8 @@ export function getGeminiClient(): GoogleGenAI | null {
 export function getAiEngineStatus() {
   const hasKey = Boolean(getEffectiveApiKey());
   const healthy = hasKey && lastVerificationState !== "failed";
-  const model = getEffectiveGeminiModel();
+  const configuredModel = getEffectiveGeminiModel();
+  const servingModel = activeHealthyModel || configuredModel;
   const embeddingModel = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-2";
   return {
     geminiConfigured: healthy,
@@ -139,11 +189,62 @@ export function getAiEngineStatus() {
       ? "verified"
       : "ready",
     lastError: lastVerificationError,
-    activeModel: healthy ? model : "Algorithmic NLP + Grounded RAG Engine",
-    configuredGeminiModel: model,
+    activeModel: healthy ? servingModel : "Algorithmic NLP + Grounded RAG Engine",
+    configuredGeminiModel: configuredModel,
     embeddingModel: healthy ? embeddingModel : "Hybrid N-Gram Cosine Vector Index (256d)",
     mode: healthy ? "live-gemini-hybrid" : "deterministic-rag",
   };
+}
+
+export async function verifyGeminiConnectionWithFailover(): Promise<{
+  ok: boolean;
+  modelUsed?: string;
+  replyText?: string;
+  fellBackFrom?: string;
+  errorMessage?: string;
+}> {
+  const ai = getGeminiClient();
+  if (!ai) {
+    return {
+      ok: false,
+      errorMessage:
+        "No GEMINI_API_KEY configured. Paste your Google AI Studio key above to enable live Gemini.",
+    };
+  }
+
+  const preferred = getEffectiveGeminiModel();
+  const candidates = [
+    preferred,
+    ...GEMINI_FALLBACK_CHAIN.filter((m) => m !== preferred),
+  ];
+
+  let lastErr = "";
+  for (const candidate of candidates) {
+    try {
+      const ping = await ai.interactions.create({
+        model: candidate,
+        input: "Reply with the single word READY.",
+        store: false,
+      });
+      const text = (ping.output_text || "READY").trim();
+      recordGeminiVerificationResult(true, undefined, candidate);
+      return {
+        ok: true,
+        modelUsed: candidate,
+        replyText: text,
+        fellBackFrom: candidate !== preferred ? preferred : undefined,
+      };
+    } catch (err) {
+      lastErr = err instanceof Error ? err.message : String(err);
+      if (!isRetryableModelError(err)) {
+        // Non-retryable auth/invalid-key error (e.g. 400 API_KEY_INVALID / 401 / 403)
+        break;
+      }
+    }
+  }
+
+  recordGeminiVerificationResult(false, lastErr);
+  return { ok: false, errorMessage: lastErr };
 }
 
 export interface DocumentAttachment {
@@ -152,7 +253,8 @@ export interface DocumentAttachment {
 }
 
 /**
- * Calls Google Gemini Interactions API (`client.interactions.create`) with strict JSON Schema output.
+ * Calls Google Gemini Interactions API (`client.interactions.create`) with strict JSON Schema
+ * and automatic multi-model failover across 503/429 spikes.
  */
 export async function generateStructuredWithGemini<T>(params: {
   prompt: string;
@@ -163,48 +265,51 @@ export async function generateStructuredWithGemini<T>(params: {
   const ai = getGeminiClient();
   if (!ai) return null;
 
-  const model = getEffectiveGeminiModel();
-  try {
-    const input = params.document
-      ? [
-          {
-            type: "document" as const,
-            data: params.document.base64Data,
-            mime_type: params.document.mimeType,
-          },
-          {
-            type: "text" as const,
-            text: params.prompt,
-          },
-        ]
-      : params.prompt;
+  const input = params.document
+    ? [
+        {
+          type: "document" as const,
+          data: params.document.base64Data,
+          mime_type: params.document.mimeType,
+        },
+        {
+          type: "text" as const,
+          text: params.prompt,
+        },
+      ]
+    : params.prompt;
 
-    const interaction = await ai.interactions.create({
-      model,
-      input,
-      system_instruction: params.systemInstruction,
-      store: false,
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: params.schema,
-      },
-    });
+  for (const model of getCandidateModelList()) {
+    try {
+      const interaction = await ai.interactions.create({
+        model,
+        input,
+        system_instruction: params.systemInstruction,
+        store: false,
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: params.schema,
+        },
+      });
 
-    const rawText = interaction.output_text;
-    if (!rawText) return null;
-    const parsed = JSON.parse(rawText) as T;
-    recordGeminiVerificationResult(true);
-    return {
-      data: parsed,
-      modelUsed: model,
-      interactionId: interaction.id,
-    };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.warn("[Gemini Structured Output Warning]:", msg);
-    return null;
+      const rawText = interaction.output_text;
+      if (!rawText) continue;
+      const parsed = JSON.parse(rawText) as T;
+      recordGeminiVerificationResult(true, undefined, model);
+      return {
+        data: parsed,
+        modelUsed: model,
+        interactionId: interaction.id,
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`[Gemini Structured Failover from ${model}]:`, msg);
+      if (!isRetryableModelError(err)) break;
+    }
   }
+
+  return null;
 }
 
 export async function generateMentorTextWithGemini(params: {
@@ -215,26 +320,29 @@ export async function generateMentorTextWithGemini(params: {
   const ai = getGeminiClient();
   if (!ai) return null;
 
-  const model = getEffectiveGeminiModel();
-  try {
-    const interaction = await ai.interactions.create({
-      model,
-      input: params.prompt,
-      system_instruction: params.systemInstruction,
-      previous_interaction_id: params.previousInteractionId || undefined,
-      store: Boolean(params.previousInteractionId),
-    });
+  for (const model of getCandidateModelList()) {
+    try {
+      const interaction = await ai.interactions.create({
+        model,
+        input: params.prompt,
+        system_instruction: params.systemInstruction,
+        previous_interaction_id: params.previousInteractionId || undefined,
+        store: Boolean(params.previousInteractionId),
+      });
 
-    if (!interaction.output_text) return null;
-    recordGeminiVerificationResult(true);
-    return {
-      text: interaction.output_text,
-      modelUsed: model,
-      interactionId: interaction.id,
-    };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.warn("[Gemini Chat Warning]:", msg);
-    return null;
+      if (!interaction.output_text) continue;
+      recordGeminiVerificationResult(true, undefined, model);
+      return {
+        text: interaction.output_text,
+        modelUsed: model,
+        interactionId: interaction.id,
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`[Gemini Mentor Failover from ${model}]:`, msg);
+      if (!isRetryableModelError(err)) break;
+    }
   }
+
+  return null;
 }

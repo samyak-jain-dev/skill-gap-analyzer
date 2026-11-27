@@ -4,10 +4,8 @@ import { getDb } from "@/lib/db";
 import { getSessionFromRequest } from "@/lib/auth";
 import {
   getAiEngineStatus,
-  getGeminiClient,
-  getEffectiveGeminiModel,
-  recordGeminiVerificationResult,
   setRuntimeGeminiConfig,
+  verifyGeminiConnectionWithFailover,
 } from "@/lib/ai-service";
 
 const settingsSchema = z.object({
@@ -20,6 +18,8 @@ const settingsSchema = z.object({
       "gemini-4-neon",
       "gemini-4-carbon",
       "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+      "gemma-4-26b-a4b-it",
     ])
     .optional(),
   preferredTheme: z.enum(["system", "light", "dark"]).optional(),
@@ -83,30 +83,21 @@ export async function PUT(req: NextRequest) {
     let connectionVerified = false;
     let verificationMessage = "";
     if (parsed.data.testConnection) {
-      const ai = getGeminiClient();
-      if (!ai) {
-        verificationMessage =
-          "No GEMINI_API_KEY configured. Running in Deterministic NLP + Hybrid Cosine RAG mode.";
+      const check = await verifyGeminiConnectionWithFailover();
+      connectionVerified = check.ok;
+      if (check.ok) {
+        verificationMessage = check.fellBackFrom
+          ? `Connected & Active! (${check.fellBackFrom} had temporary 503 high demand, so auto-routed seamlessly to ${check.modelUsed}: "${(
+              check.replyText || "READY"
+            ).slice(0, 30)}")`
+          : `Live Gemini Verified (${check.modelUsed}): "${(check.replyText || "READY").slice(
+              0,
+              30
+            )}" — saved to .env.local.`;
       } else {
-        const targetModel = getEffectiveGeminiModel();
-        try {
-          const ping = await ai.interactions.create({
-            model: targetModel,
-            input: "Reply with the single word READY.",
-            store: false,
-          });
-          connectionVerified = Boolean(ping.output_text);
-          recordGeminiVerificationResult(true);
-          verificationMessage = `Live Gemini 4 verified (${targetModel}): "${(
-            ping.output_text || "READY"
-          )
-            .trim()
-            .slice(0, 40)}" — saved to .env.local.`;
-        } catch (e) {
-          const errMsg = e instanceof Error ? e.message : "Check API key and network access";
-          recordGeminiVerificationResult(false, errMsg);
-          verificationMessage = `Gemini API connection check failed: ${errMsg}`;
-        }
+        verificationMessage = `Gemini API connection check failed: ${
+          check.errorMessage || "Unknown error"
+        }`;
       }
     }
 

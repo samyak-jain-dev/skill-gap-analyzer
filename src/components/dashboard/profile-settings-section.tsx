@@ -421,10 +421,12 @@ export function ProfileSettingsSection({ data, onRefresh }: ProfileSettingsSecti
                   className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                 >
                   <option value="gemini-4-hydrogen">gemini-4-hydrogen (Balanced Multimodal)</option>
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fastest High-Availability)</option>
                   <option value="gemini-4-argon">gemini-4-argon (Fast Reasoning)</option>
                   <option value="gemini-4-neon">gemini-4-neon (Frontier Speed)</option>
                   <option value="gemini-4-carbon">gemini-4-carbon (Deepest Frontier)</option>
-                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (High Throughput)</option>
+                  <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Ultra-Fast Lite)</option>
+                  <option value="gemma-4-26b-a4b-it">gemma-4-26b-a4b-it (Gemma 4 Open MoE)</option>
                 </select>
               </div>
 
