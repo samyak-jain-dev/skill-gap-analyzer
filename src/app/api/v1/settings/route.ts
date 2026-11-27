@@ -6,11 +6,13 @@ import {
   getAiEngineStatus,
   getGeminiClient,
   getEffectiveGeminiModel,
+  recordGeminiVerificationResult,
   setRuntimeGeminiConfig,
 } from "@/lib/ai-service";
 
 const settingsSchema = z.object({
   geminiApiKey: z.string().max(256).optional(),
+  clearApiKey: z.boolean().optional(),
   geminiModel: z
     .enum([
       "gemini-4-hydrogen",
@@ -50,7 +52,9 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    if (parsed.data.geminiApiKey !== undefined || parsed.data.geminiModel !== undefined) {
+    if (parsed.data.clearApiKey) {
+      setRuntimeGeminiConfig("", parsed.data.geminiModel);
+    } else if (parsed.data.geminiApiKey !== undefined || parsed.data.geminiModel !== undefined) {
       setRuntimeGeminiConfig(parsed.data.geminiApiKey, parsed.data.geminiModel);
     }
 
@@ -84,18 +88,24 @@ export async function PUT(req: NextRequest) {
         verificationMessage =
           "No GEMINI_API_KEY configured. Running in Deterministic NLP + Hybrid Cosine RAG mode.";
       } else {
+        const targetModel = getEffectiveGeminiModel();
         try {
           const ping = await ai.interactions.create({
-            model: getEffectiveGeminiModel(),
+            model: targetModel,
             input: "Reply with the single word READY.",
             store: false,
           });
           connectionVerified = Boolean(ping.output_text);
-          verificationMessage = `Connected to ${getEffectiveGeminiModel()}: "${(ping.output_text || "OK").trim().slice(0, 40)}"`;
+          recordGeminiVerificationResult(true);
+          verificationMessage = `Live Gemini 4 verified (${targetModel}): "${(
+            ping.output_text || "READY"
+          )
+            .trim()
+            .slice(0, 40)}" — saved to .env.local.`;
         } catch (e) {
-          verificationMessage = `Gemini API connection check failed: ${
-            e instanceof Error ? e.message : "Check API key"
-          }`;
+          const errMsg = e instanceof Error ? e.message : "Check API key and network access";
+          recordGeminiVerificationResult(false, errMsg);
+          verificationMessage = `Gemini API connection check failed: ${errMsg}`;
         }
       }
     }

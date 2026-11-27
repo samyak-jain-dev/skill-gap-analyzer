@@ -52,6 +52,7 @@ export function ProfileSettingsSection({ data, onRefresh }: ProfileSettingsSecti
   );
   const [testingAi, setTestingAi] = React.useState(false);
   const [aiStatusMsg, setAiStatusMsg] = React.useState("");
+  const [aiVerifiedOk, setAiVerifiedOk] = React.useState<boolean | null>(null);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,6 +106,7 @@ export function ProfileSettingsSection({ data, onRefresh }: ProfileSettingsSecti
         }),
       });
       const json = await res.json();
+      setAiVerifiedOk(Boolean(json.connectionVerified));
       setAiStatusMsg(json.verificationMessage || "AI configuration updated.");
       setGeminiKey("");
       await onRefresh();
@@ -384,8 +386,20 @@ export function ProfileSettingsSection({ data, onRefresh }: ProfileSettingsSecti
                 <Cpu className="h-4 w-4 text-primary" />
                 <span>Google Gemini 4 AI Configuration</span>
               </CardTitle>
-              <Badge variant={data.aiStatus.geminiConfigured ? "success" : "secondary"}>
-                {data.aiStatus.geminiConfigured ? "Live Gemini Connected" : "Hybrid RAG Mode"}
+              <Badge
+                variant={
+                  data.aiStatus.connectionState === "error"
+                    ? "warning"
+                    : data.aiStatus.geminiConfigured
+                    ? "success"
+                    : "secondary"
+                }
+              >
+                {data.aiStatus.connectionState === "error"
+                  ? "Key Error (Fallback Active)"
+                  : data.aiStatus.geminiConfigured
+                  ? "Live Gemini Connected"
+                  : "Hybrid RAG Mode"}
               </Badge>
             </div>
             <CardDescription>
@@ -433,7 +447,16 @@ export function ProfileSettingsSection({ data, onRefresh }: ProfileSettingsSecti
               </div>
 
               {aiStatusMsg ? (
-                <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
+                <div
+                  role="status"
+                  className={`rounded-lg border p-3 text-xs font-medium ${
+                    aiVerifiedOk
+                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+                      : aiVerifiedOk === false
+                      ? "border-destructive/40 bg-destructive/10 text-destructive"
+                      : "border-border bg-muted/40 text-foreground"
+                  }`}
+                >
                   {aiStatusMsg}
                 </div>
               ) : null}

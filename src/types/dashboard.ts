@@ -12,6 +12,9 @@ export type DashboardSectionId =
 
 export interface AiEngineStatus {
   geminiConfigured: boolean;
+  hasApiKey?: boolean;
+  connectionState?: "unconfigured" | "ready" | "verified" | "error";
+  lastError?: string | null;
   activeModel: string;
   configuredGeminiModel: string;
   embeddingModel: string;
