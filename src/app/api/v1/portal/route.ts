@@ -185,7 +185,9 @@ const DEFAULT_STORE: PortalStore = {
 };
 
 function getStorePath() {
-  const dir = path.join(process.cwd(), ".pgdata");
+  const dir = process.env.VERCEL
+    ? path.join("/tmp", "skillgapai-pgdata")
+    : path.join(process.cwd(), ".pgdata");
   fs.mkdirSync(dir, { recursive: true });
   return path.join(dir, "skillgapai_portal_store.json");
 }

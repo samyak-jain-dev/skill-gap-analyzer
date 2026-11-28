@@ -42,6 +42,7 @@ function readEnvLocalValue(keyName: string): string | null {
 }
 
 export function persistGeminiConfigToEnvLocal(apiKey?: string, model?: string) {
+  if (process.env.VERCEL) return;
   try {
     const envLocalPath = path.join(process.cwd(), ".env.local");
     const existingLines = fs.existsSync(envLocalPath)

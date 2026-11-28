@@ -112,7 +112,9 @@ class PGlitePoolAdapter extends pg.Pool {
 async function createEmbeddedPostgresPrisma(): Promise<PrismaClient> {
   const { PGlite: PGliteClass } = await import("@electric-sql/pglite");
 
-  const dataDir = path.join(process.cwd(), ".pgdata");
+  const dataDir = process.env.VERCEL
+    ? path.join("/tmp", "skillgapai-pgdata")
+    : path.join(process.cwd(), ".pgdata");
   fs.mkdirSync(dataDir, { recursive: true });
 
   const pglite = await PGliteClass.create({ dataDir });
