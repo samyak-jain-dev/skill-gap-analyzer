@@ -1,51 +1,54 @@
-# SkillBridge AI — AI-Powered Skill Gap Analyzer & Intelligent Automation Platform
+# ⚡ SkillGapAI — AI-Powered Skill Gap Analyzer, ATS & Resume Superpowers
 
-A production-oriented career intelligence and workflow automation platform built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS**, **shadcn/ui**, **Recharts**, **PostgreSQL (Prisma ORM + Embedded PGlite / External Postgres)**, and **Google Gemini 4 (`@google/genai` `gemini-4-hydrogen` + `gemini-embedding-2`)**.
+A production-oriented career intelligence, ATS auditing, resume building, and workflow automation platform built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS**, **Recharts**, **PostgreSQL (Prisma ORM + Embedded PGlite / External Postgres)**, and **Google Gemini (`@google/genai` with automatic multi-model failover + `gemini-embedding-2`)**.
 
 ---
 
-## Quick Start
+## 🚀 Quick Start
 
 ```bash
-cd "/Users/samyakjain/.gemini/antigravity/scratch/skill Gap Analyer"
+git clone https://github.com/samyak-jain-dev/skill-gap-analyzer.git
+cd skill-gap-analyzer
 npm install
 npm run db:generate
 npm run dev
 ```
 
-Open **http://localhost:3000** in your browser.
-- Click **Try Live Demo** to explore a pre-seeded career profile (`demo@skillbridge.ai` / `DemoPass123!`), OR
-- Create a brand-new account, upload a `.pdf`, `.docx`, or `.txt` resume, and watch the 6 AI automations execute live.
+Open **http://localhost:3000** in your browser:
+- Click **Explore Demo Workspace 🚀** to jump straight into a pre-seeded engineering career workspace, OR
+- Create a private account, upload a `.pdf`, `.docx`, or `.txt` resume, and run the full **4-Milestone AI Pipeline** and **Career Superpowers**.
 
 ---
 
-## Environment Variables Setup (`.env`)
+## ✨ Core Features & Career Superpowers
 
-Copy `.env.example` to `.env` (already pre-created for local development):
+1. **🗺️ 4-Milestone AI Pipeline (`m1` → `m4`)**:
+   - **01 Data Ingestion**: Upload binary `.pdf` / `.docx` / `.txt` resumes + auto-fill or paste target Job Descriptions with instant Document Intelligence metrics.
+   - **02 Skill Extraction**: NLP & Gemini entity recognition with inline confidence badges, category radar charts, and JSON export.
+   - **03 Intelligent Gap Analysis**: Executive Match Scorecard gauge, `2×` critical skill weighting, interactive **Career Simulation Lab**, AI Interview Agent prep, and CSV export.
+   - **04 Final Intelligence Report**: Executive dossier, 4-week strategic sprint roadmap, company-tier readiness, and certification ROI projections.
+2. **📝 AI Resume Builder (`resume-builder`)**:
+   - 3-step executive studio with **4 ATS-verified templates** (*Ivy League*, *Minimal*, *Modern*, *Creative*), a 7-tab split-screen editor with live **✨ AI Suggest Improvements** bullet optimization, real-time A4 preview, and print-ready PDF & standalone HTML export.
+3. **🎯 ATS Score Checker (`ats`)**:
+   - Simulates enterprise ATS parsers (*Greenhouse*, *Lever*, *Workday*) across a **4-Axis Benchmark Radar** (*Formatting*, *Content Impact*, *Structure Completeness*, *JD Keyword Alignment*), power-verb & cliché density, and live Gemini recruiter tips.
+4. **🎓 Student Workstation & 👥 Enterprise HR Command Center**:
+   - **Student Hub**: 4-Milestone Mission Tracker, Resume Evolution version history, Skill Gap Eraser quizzes, and a **Smart Job Board** with one-click applications and stage tracking.
+   - **HR Command Center**: 5-stage Kanban pipeline (*Pending → Screening → Interview → Accepted → Rejected*), candidate evaluation panel, filterable Ecosystem CSV export, Requisition publisher synced live with the Student Job Board, and AI auto-screening / blind-review governance controls.
+5. **🤖 Autonomous Career Mentor & Self-Healing Roadmaps**:
+   - Grounded in **O\*NET 29.0**, **SFIA 9**, **ACM/IEEE CS2023**, **CNCF**, and **OWASP** frameworks.
+   - Separates **Self-Reported** claims from **Assessment-Verified** quiz scores and automatically adapts weekly roadmap tasks when assessments uncover weak topics.
+
+---
+
+## 🔐 Environment Variables (`.env` / `.env.local`)
+
+Copy `.env.example` to `.env.local`:
 
 | Variable | Description |
 |---|---|
-| `USE_EMBEDDED_POSTGRES` | `"true"` (default) boots persistent local PostgreSQL 16 in `./.pgdata` via `@electric-sql/pglite` with zero external installation. Set to `"false"` to connect to external cloud/local PostgreSQL via `DATABASE_URL`. |
-| `DATABASE_URL` | Standard PostgreSQL connection string (`postgresql://user:pass@host:5432/dbname`) used when `USE_EMBEDDED_POSTGRES="false"`. |
-| `JWT_SECRET` | Secret key used to sign `HttpOnly` HS256 session cookies (`7d` expiration). |
-| `GEMINI_API_KEY` | Google AI Studio API key (`https://aistudio.google.com/apikey`). Powers live `gemini-4-hydrogen` structured extraction, dynamic quiz synthesis, and contextual mentor chat, plus `gemini-embedding-2` semantic vectors. Can also be configured and tested live in **Profile & Settings** inside the dashboard! |
-| `GEMINI_MODEL` | Defaults to `gemini-4-hydrogen` (also supports `gemini-4-argon`, `gemini-4-neon`, `gemini-4-carbon`). |
-| `CRON_SECRET` | Shared secret header (`x-cron-secret`) for triggering scheduled weekly progress sweeps via `POST /api/v1/automations`. |
-
----
-
-## Core Architecture & Features
-
-1. **User Profile, Manual Skill Rating & Resume Intelligence (Automation 1)**:
-   - Parses binary `.pdf` (`unpdf` + multimodal Gemini document input) and `.docx` (`mammoth`) resumes, stages extracted skills/education/experience/projects and missing resume warnings for user review & editing prior to profile sync.
-2. **Grounded Skill Gap Analysis & Transparent Scoring (Automation 3)**:
-   - Benchmarks skills against cited industry frameworks (**O\*NET 29.0**, **SFIA 9**, **ACM/IEEE CS2023**, **CNCF**, **OWASP**) with explicit verification dates and custom framework authoring.
-   - Separates **Self-Reported** ratings from **Assessment-Verified** levels using transparent weighted math and user challenge overrides.
-3. **Job Description Analyzer (Automation 2)**:
-   - Evaluates pasted job descriptions or public job URLs (with SSRF private-IP protection) to compute listing compatibility % and pre-application checklists.
-4. **Self-Adapting Personalized Learning Roadmap & AI Assessments (Automation 4)**:
-   - Generates weekly/daily tasks with curated resources and coding prompts; automatically injects remedial reinforcement drills when quiz topics are missed or rebuilds when career goals change.
-5. **Progress Monitoring & Readiness Alerts (Automations 5 & 6)**:
-   - Tracks study minutes, emits weekly progress reports, flags inactivity, and notifies users upon crossing the 75%+ application-ready threshold.
-6. **Contextual AI Career Assistant**:
-   - Answers career questions grounded in the user's actual PostgreSQL readiness metrics, skill gaps, active roadmap, and hybrid cosine RAG learning resources.
+| `USE_EMBEDDED_POSTGRES` | `"true"` (default) runs persistent local PostgreSQL 16 in `./.pgdata` via `@electric-sql/pglite` with zero external setup. Set `"false"` to use external `DATABASE_URL`. |
+| `DATABASE_URL` | PostgreSQL connection string (`postgresql://user:pass@host:5432/dbname`) when `USE_EMBEDDED_POSTGRES="false"`. |
+| `JWT_SECRET` | Secret key signing `HttpOnly` HS256 session cookies (`7d` expiration). |
+| `GEMINI_API_KEY` | Google AI Studio key (`https://aistudio.google.com/apikey`). Automatically fails over across `gemini-4-hydrogen`, `gemini-3.5-flash-lite`, `gemini-4-argon`, and `gemini-4-neon` during high-demand `503`/`429` spikes. Can also be configured inside **Profile & Gemini Config**. |
+| `GEMINI_MODEL` | Preferred primary Gemini model (defaults to `gemini-4-hydrogen`). |
+| `CRON_SECRET` | Shared secret header (`x-cron-secret`) for scheduled progress sweeps via `POST /api/v1/automations`. |
