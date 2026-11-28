@@ -186,7 +186,7 @@ export async function POST(req: NextRequest) {
           title: "Welcome to SkillBridge AI Career Mentor!",
           message: `Your baseline roadmap for ${targetRole?.title || "Full-Stack Software Engineer"} is ready. Upload your PDF/DOCX resume or rate your current skills to unlock personalized gap scoring.`,
           severity: "INFO",
-          actionUrl: "/?section=skills",
+          actionUrl: "/skills",
           actionLabel: "Upload Resume / Add Skills",
         },
       });

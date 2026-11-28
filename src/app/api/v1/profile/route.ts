@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { getSessionFromRequest } from "@/lib/auth";
+import { getSessionFromRequest, setSessionCookie, signSessionToken } from "@/lib/auth";
 import { executeSkillGapAutomation } from "@/lib/automation-engine";
 
 const profileUpdateSchema = z.object({
   fullName: z.string().trim().min(2).max(100).optional(),
+  workspaceRole: z.enum(["USER", "RECRUITER"]).optional(),
   headline: z.string().trim().max(160).optional(),
   bio: z.string().trim().max(1200).optional(),
   location: z.string().trim().max(100).optional(),
@@ -58,6 +59,7 @@ export async function PUT(req: NextRequest) {
 
     const {
       fullName,
+      workspaceRole,
       inactivityReminders,
       emailNotifications,
       ...profileFields
@@ -65,18 +67,35 @@ export async function PUT(req: NextRequest) {
 
     if (
       fullName !== undefined ||
+      workspaceRole !== undefined ||
       inactivityReminders !== undefined ||
       emailNotifications !== undefined
     ) {
-      await prisma.user.update({
+      const updatedUser = await prisma.user.update({
         where: { id: session.userId },
         data: {
           ...(fullName !== undefined ? { fullName } : {}),
+          ...(workspaceRole !== undefined ? { role: workspaceRole } : {}),
           ...(inactivityReminders !== undefined ? { inactivityReminders } : {}),
           ...(emailNotifications !== undefined ? { emailNotifications } : {}),
           lastActiveAt: new Date(),
         },
       });
+
+      if (workspaceRole !== undefined || fullName !== undefined) {
+        const refreshedToken = await signSessionToken({
+          userId: updatedUser.id,
+          email: updatedUser.email,
+          fullName: updatedUser.fullName,
+          role: updatedUser.role,
+        });
+        await setSessionCookie(refreshedToken);
+      }
+    }
+
+    // Fast path when only switching workspace role (Candidate <-> Recruiter)
+    if (workspaceRole !== undefined && Object.keys(profileFields).length === 0) {
+      return NextResponse.json({ role: workspaceRole });
     }
 
     const updatedProfile = await prisma.userProfile.upsert({
@@ -125,7 +144,6 @@ export async function PUT(req: NextRequest) {
       include: { targetRole: true },
     });
 
-    // Automation 3: Automatically run fresh skill gap detection & adapt roadmap if career goal changed
     const report = await executeSkillGapAutomation({
       prisma,
       userId: session.userId,
@@ -139,9 +157,9 @@ export async function PUT(req: NextRequest) {
           userId: session.userId,
           type: "ROADMAP_UPDATED",
           title: `Roadmap Adapted to ${updatedProfile.targetRole.title}`,
-          message: `Your target role changed to ${updatedProfile.targetRole.title}. Automation recalculated your Skill-Match (${report?.skillMatchPercent ?? 0}%) and rebuilt your weekly roadmap.`,
+          message: `Your target role changed to ${updatedProfile.targetRole.title}. Skill-Match (${report?.skillMatchPercent ?? 0}%) and weekly tasks were updated.`,
           severity: "INFO",
-          actionUrl: "/?section=roadmap",
+          actionUrl: "/roadmap",
           actionLabel: "View New Roadmap",
         },
       });

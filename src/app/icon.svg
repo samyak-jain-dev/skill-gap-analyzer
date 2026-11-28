@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#020617"/>
+  <defs>
+    <linearGradient id="sgIconGrad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+  </defs>
+  <path
+    d="M32 7L53 16.5V33C53 45.8 44.1 55.2 32 59C19.9 55.2 11 45.8 11 33V16.5L32 7Z"
+    stroke="url(#sgIconGrad)"
+    stroke-width="4"
+    fill="#0F172A"
+  />
+  <path
+    d="M34.8 18.5L22.5 34.2H31.4L29.4 45.5L41.8 29.8H32.9L34.8 18.5Z"
+    fill="url(#sgIconGrad)"
+  />
+</svg>

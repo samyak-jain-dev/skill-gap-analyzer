@@ -196,7 +196,7 @@ export async function executeSkillGapAutomation(params: {
           analysis.recommendedNextAction
         }`,
         severity: delta > 0 ? "SUCCESS" : "INFO",
-        actionUrl: "/?section=gap-analysis",
+        actionUrl: "/gap-analysis",
         actionLabel: "View Gap Report",
       },
     });
@@ -211,7 +211,7 @@ export async function executeSkillGapAutomation(params: {
         title: `Application-Ready Milestone Unlocked for ${role.title}!`,
         message: `Your composite Career Readiness crossed 75% (${newScore}%). You are now competitive to start applying for ${role.title} listings—use the Job Description Analyzer to tailor applications.`,
         severity: "SUCCESS",
-        actionUrl: "/?section=jd-analyzer",
+        actionUrl: "/jd-analyzer",
         actionLabel: "Analyze a Job Listing",
       },
     });
@@ -244,7 +244,7 @@ export async function executeSkillGapAutomation(params: {
           title: `Legacy Skill Modernization Recommended`,
           message: `Automation detected legacy technology on your profile (${names}). Modernizing these skills aligns your resume with ${role.frameworkDate} ${role.title} hiring standards.`,
           severity: "WARNING",
-          actionUrl: "/?section=gap-analysis",
+          actionUrl: "/gap-analysis",
           actionLabel: "Review Upgrade Path",
         },
       });
@@ -332,7 +332,7 @@ export async function executeProgressMonitoringWorkflow(params: {
           ? `No study sessions logged recently. Jump back in with "${nextTask.title}" (${nextTask.estimatedHours}h total) to advance your ${activeRoadmap?.careerRole.title} readiness.`
           : `Log a 30-minute skill exercise or take a quick verification quiz to boost your Career Readiness score.`,
         severity: "INFO",
-        actionUrl: "/?section=roadmap",
+        actionUrl: "/roadmap",
         actionLabel: "Resume Learning",
       },
     });
@@ -350,7 +350,7 @@ export async function executeProgressMonitoringWorkflow(params: {
       title: `Weekly Career Progress Report (${hoursThisWeek}h Studied)`,
       message: weeklySummary,
       severity: "SUCCESS",
-      actionUrl: "/?section=progress",
+      actionUrl: "/progress",
       actionLabel: "Open Progress Report",
     },
   });

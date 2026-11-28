@@ -1,7 +1,27 @@
 "use client";
 
 import * as React from "react";
-import { Sparkles, Download, Printer, Plus, Trash2, CheckCircle2 } from "lucide-react";
+import {
+  Sparkles,
+  Download,
+  Printer,
+  Plus,
+  Trash2,
+  CheckCircle2,
+  FileEdit,
+  Target,
+  User,
+  Briefcase,
+  GraduationCap,
+  FolderGit2,
+  Wrench,
+  Award,
+  BadgeCheck,
+  X,
+  ArrowLeft,
+  ArrowRight,
+  type LucideIcon,
+} from "lucide-react";
 import { DashboardPayload, DashboardSectionId } from "@/types/dashboard";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
@@ -52,31 +72,41 @@ const TEMPLATES: Array<{
   {
     id: "ivy",
     name: "Ivy League",
-    badge: "ATS Classic • 99% Parse",
+    badge: "Classic Serif",
     accent: "#1e3a8a",
-    desc: "Authoritative serif typography with crisp horizontal rules favored by FAANG & finance.",
+    desc: "Traditional serif typography with clean horizontal dividers suited for engineering and finance.",
   },
   {
     id: "minimal",
     name: "Minimal",
-    badge: "Clean Swiss Sans",
+    badge: "Clean Sans",
     accent: "#0f172a",
-    desc: "Ultra-clean single-column hierarchy with generous whitespace and high scannability.",
+    desc: "Single-column hierarchy with generous spacing and fast ATS readability.",
   },
   {
     id: "modern",
     name: "Modern",
-    badge: "Tech & SaaS Favorite",
+    badge: "Tech & SaaS",
     accent: "#2563eb",
-    desc: "Royal-blue executive header accent with structured skill pills and metric highlights.",
+    desc: "Royal-blue header accent with structured skill tags and quantified bullet layout.",
   },
   {
     id: "creative",
     name: "Creative",
-    badge: "Startup & AI Labs",
+    badge: "Product & Startups",
     accent: "#7c3aed",
-    desc: "Bold gradient banner with modern accent badges tailored for high-growth product teams.",
+    desc: "Gradient header banner with subtle section accents for product-focused roles.",
   },
+];
+
+const EDITOR_TABS: Array<{ id: EditorTabId; label: string; icon: LucideIcon }> = [
+  { id: "basics", label: "Basics", icon: User },
+  { id: "experience", label: "Experience", icon: Briefcase },
+  { id: "education", label: "Education", icon: GraduationCap },
+  { id: "projects", label: "Projects", icon: FolderGit2 },
+  { id: "skills", label: "Skills", icon: Wrench },
+  { id: "achievements", label: "Achievements", icon: Award },
+  { id: "certifications", label: "Certifications", icon: BadgeCheck },
 ];
 
 function escapeHtml(input: string): string {
@@ -135,10 +165,10 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
 
   const [projects, setProjects] = React.useState<ProjectEntry[]>([
     {
-      name: "SkillGapAI — Autonomous Career & ATS Platform",
-      techStack: "Next.js 15, TypeScript, PostgreSQL, Prisma, Google Gemini",
+      name: "SkillGapAI — Career Readiness & ATS Platform",
+      techStack: "Next.js 15, TypeScript, PostgreSQL, Prisma",
       description:
-        "Architected a full-stack career intelligence platform with binary PDF/DOCX parsing, transparent O*NET/SFIA skill-gap scoring, and adaptive learning roadmaps.",
+        "Architected a full-stack career intelligence platform with PDF/DOCX parsing, O*NET/SFIA skill-gap scoring, and adaptive learning roadmaps.",
     },
   ]);
 
@@ -148,7 +178,7 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
   );
 
   const [achievements, setAchievements] = React.useState(
-    "• Top 2% Finalist in National GenAI Engineering Hackathon (2026)\n• Open-source contributor to TypeScript developer tooling"
+    "• Top 2% Finalist in National Engineering Hackathon (2026)\n• Open-source contributor to TypeScript developer tooling"
   );
 
   const [certifications, setCertifications] = React.useState(
@@ -178,7 +208,7 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
       const json = await res.json();
       if (res.ok && json.improvedText) {
         onApply(json.improvedText);
-        setAiBanner(`✨ Enhanced via ${json.engineUsed}`);
+        setAiBanner("Updated phrasing with stronger action verbs and measurable framing.");
       }
     } finally {
       setAiLoadingField(null);
@@ -457,25 +487,27 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-400/35 bg-purple-500/15 px-3 py-1 text-xs font-extrabold uppercase tracking-widest text-purple-200">
-              📝 Career Superpower • AI Resume Studio
+              <FileEdit className="h-3.5 w-3.5" />
+              <span>Resume Studio</span>
             </span>
             <h1 className="mt-2 text-3xl font-black sm:text-4xl">AI Resume Builder</h1>
             <p className="mt-1 text-sm text-purple-100/85">
-              Choose an ATS-verified executive template, enhance bullets live with Google Gemini,
-              and export print-ready PDF or HTML.
+              Select an ATS-friendly template, refine bullet points with AI suggestions, and export
+              to PDF or HTML.
             </p>
           </div>
           <Button variant="outline" onClick={() => onNavigate("ats")}>
-            🎯 Audit in ATS Checker →
+            <Target className="h-4 w-4" />
+            <span>Audit in ATS Checker</span>
           </Button>
         </div>
 
         <div className="mt-6 grid grid-cols-3 gap-2 rounded-2xl border border-white/15 bg-slate-950/60 p-2">
           {(
             [
-              { n: 1, label: "1. Choose Your Style" },
-              { n: 2, label: "2. Edit & AI Polish" },
-              { n: 3, label: "3. Preview & Download" },
+              { n: 1, label: "1. Choose Style" },
+              { n: 2, label: "2. Edit Content" },
+              { n: 3, label: "3. Preview & Export" },
             ] as const
           ).map((st) => (
             <button
@@ -502,8 +534,13 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
             <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             {aiBanner}
           </span>
-          <button type="button" onClick={() => setAiBanner(null)} className="text-slate-300">
-            ✕
+          <button
+            type="button"
+            aria-label="Dismiss notification"
+            onClick={() => setAiBanner(null)}
+            className="text-slate-300 hover:text-white"
+          >
+            <X className="h-4 w-4" />
           </button>
         </div>
       ) : null}
@@ -524,7 +561,6 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
                   }`}
                 >
                   <div>
-                    {/* Miniature Visual Skeleton */}
                     <div className="mb-4 rounded-xl border border-white/10 bg-white p-3 text-slate-900">
                       <div
                         className="h-3 w-24 rounded"
@@ -551,7 +587,8 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
                       setWizardStep(2);
                     }}
                   >
-                    {selected ? "Selected — Continue →" : `Use ${tpl.name}`}
+                    <span>{selected ? "Selected — Continue" : `Use ${tpl.name}`}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
                 </div>
               );
@@ -563,33 +600,26 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
       {/* STEP 2: 7-TAB SPLIT EDITOR + LIVE PREVIEW */}
       {wizardStep === 2 ? (
         <div className="grid gap-6 lg:grid-cols-12">
-          {/* Left 7-Tab Editor */}
           <div className="space-y-4 rounded-2xl border border-white/10 bg-[#0f172a]/85 p-6 lg:col-span-6">
             <div className="flex flex-wrap gap-1.5 border-b border-white/10 pb-3">
-              {(
-                [
-                  { id: "basics", label: "👤 Basics" },
-                  { id: "experience", label: "💼 Experience" },
-                  { id: "education", label: "🎓 Education" },
-                  { id: "projects", label: "🚀 Projects" },
-                  { id: "skills", label: "🛠 Skills" },
-                  { id: "achievements", label: "🏆 Achievements" },
-                  { id: "certifications", label: "📜 Certifications" },
-                ] as Array<{ id: EditorTabId; label: string }>
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setEditorTab(t.id)}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-bold ${
-                    editorTab === t.id
-                      ? "bg-[#3b82f6] text-white"
-                      : "bg-white/5 text-slate-400 hover:text-white"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
+              {EDITOR_TABS.map((t) => {
+                const Icon = t.icon;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setEditorTab(t.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold ${
+                      editorTab === t.id
+                        ? "bg-[#3b82f6] text-white"
+                        : "bg-white/5 text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{t.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {editorTab === "basics" ? (
@@ -641,7 +671,7 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
                   />
                 </div>
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between">
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                     <label className="text-xs font-semibold text-slate-300">
                       Executive Summary
                     </label>
@@ -658,8 +688,8 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
                       <Sparkles className="h-3.5 w-3.5 text-purple-400" />
                       <span>
                         {aiLoadingField === "summary"
-                          ? "Polishing..."
-                          : "✨ AI Suggest Improvements"}
+                          ? "Refining..."
+                          : "AI Suggest Improvements"}
                       </span>
                     </Button>
                   </div>
@@ -684,6 +714,7 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
                       {experiences.length > 1 ? (
                         <button
                           type="button"
+                          aria-label="Remove experience entry"
                           onClick={() =>
                             setExperiences((prev) => prev.filter((_, i) => i !== idx))
                           }
@@ -738,8 +769,8 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
                         <Sparkles className="h-3.5 w-3.5 text-purple-400" />
                         <span>
                           {aiLoadingField === `exp-${idx}`
-                            ? "Polishing..."
-                            : "✨ AI Suggest Improvements"}
+                            ? "Refining..."
+                            : "AI Suggest Improvements"}
                         </span>
                       </Button>
                     </div>
@@ -870,8 +901,8 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
                         <Sparkles className="h-3.5 w-3.5 text-purple-400" />
                         <span>
                           {aiLoadingField === `proj-${idx}`
-                            ? "Polishing..."
-                            : "✨ AI Suggest Improvements"}
+                            ? "Refining..."
+                            : "AI Suggest Improvements"}
                         </span>
                       </Button>
                     </div>
@@ -893,7 +924,7 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
                     setProjects((prev) => [
                       ...prev,
                       {
-                        name: "Cloud Native Telemetry Service",
+                        name: "Cloud Telemetry Service",
                         techStack: "TypeScript, Docker, OpenTelemetry",
                         description:
                           "Built distributed request tracing and alerting across microservices.",
@@ -910,7 +941,7 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
             {editorTab === "skills" ? (
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-slate-300">
-                  Comma-Separated ATS Technical &amp; Domain Skills
+                  Comma-Separated Technical &amp; Domain Skills
                 </label>
                 <Textarea
                   rows={5}
@@ -948,9 +979,13 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
 
             <div className="flex justify-between border-t border-white/10 pt-4">
               <Button variant="outline" onClick={() => setWizardStep(1)}>
-                ← Change Template
+                <ArrowLeft className="h-4 w-4" />
+                <span>Change Template</span>
               </Button>
-              <Button onClick={() => setWizardStep(3)}>Preview &amp; Export →</Button>
+              <Button onClick={() => setWizardStep(3)}>
+                <span>Preview &amp; Export</span>
+                <ArrowRight className="h-4 w-4" />
+              </Button>
             </div>
           </div>
 
@@ -959,7 +994,7 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>
                 Live Paper Preview • Style:{" "}
-                <strong className="text-white uppercase">{template}</strong>
+                <strong className="uppercase text-white">{template}</strong>
               </span>
               <select
                 aria-label="Live template switcher"
@@ -984,7 +1019,7 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0f172a]/90 p-5">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-xs font-bold text-slate-300">Switch Template Live:</span>
+              <span className="text-xs font-bold text-slate-300">Switch Template:</span>
               {TEMPLATES.map((t) => (
                 <button
                   key={t.id}
@@ -1004,7 +1039,7 @@ export function ResumeBuilderSection({ data, onNavigate }: ResumeBuilderSectionP
             <div className="flex flex-wrap gap-2.5">
               <Button variant="emerald" onClick={handlePrintPdf}>
                 <Printer className="h-4 w-4" />
-                <span>📥 Download PDF (Highest Quality)</span>
+                <span>Download PDF (Print-Ready)</span>
               </Button>
               <Button variant="outline" onClick={handleDownloadHtml}>
                 <Download className="h-4 w-4" />

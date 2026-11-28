@@ -1,12 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { Save, Cpu, Plus, Trash2, CheckCircle2 } from "lucide-react";
+import { Save, Plus, Trash2, CheckCircle2, Users, GraduationCap, Bell } from "lucide-react";
 import { DashboardPayload } from "@/types/dashboard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 
 interface ProfileSettingsSectionProps {
   data: DashboardPayload;
@@ -42,17 +43,14 @@ export function ProfileSettingsSection({ data, onRefresh }: ProfileSettingsSecti
   const [inactivityReminders, setInactivityReminders] = React.useState(
     user?.inactivityReminders ?? true
   );
+  const [emailNotifications, setEmailNotifications] = React.useState(
+    user?.emailNotifications ?? true
+  );
   const [savingProfile, setSavingProfile] = React.useState(false);
   const [profileSavedMsg, setProfileSavedMsg] = React.useState("");
+  const [switchingRole, setSwitchingRole] = React.useState(false);
 
-  // AI Engine Settings
-  const [geminiKey, setGeminiKey] = React.useState("");
-  const [geminiModel, setGeminiModel] = React.useState(
-    data.aiStatus.configuredGeminiModel || "gemini-4-hydrogen"
-  );
-  const [testingAi, setTestingAi] = React.useState(false);
-  const [aiStatusMsg, setAiStatusMsg] = React.useState("");
-  const [aiVerifiedOk, setAiVerifiedOk] = React.useState<boolean | null>(null);
+  const isRecruiter = user?.role === "RECRUITER" || user?.role === "ADMIN";
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,11 +76,12 @@ export function ProfileSettingsSection({ data, onRefresh }: ProfileSettingsSecti
           portfolioUrl,
           projects,
           inactivityReminders,
+          emailNotifications,
         }),
       });
       if (res.ok) {
         setProfileSavedMsg(
-          "Profile saved! Automation 3 recalculated your Skill Gap & Career Readiness scores."
+          "Profile updated. Your skill gap report and weekly roadmap have been refreshed."
         );
         await onRefresh();
       }
@@ -91,39 +90,33 @@ export function ProfileSettingsSection({ data, onRefresh }: ProfileSettingsSecti
     }
   };
 
-  const handleSaveAiConfig = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setTestingAi(true);
-    setAiStatusMsg("");
+  const handleWorkspaceRoleSwitch = async (nextRole: "USER" | "RECRUITER") => {
+    setSwitchingRole(true);
     try {
-      const res = await fetch("/api/v1/settings", {
+      const res = await fetch("/api/v1/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          geminiApiKey: geminiKey || undefined,
-          geminiModel,
-          testConnection: true,
-        }),
+        body: JSON.stringify({ workspaceRole: nextRole }),
       });
-      const json = await res.json();
-      setAiVerifiedOk(Boolean(json.connectionVerified));
-      setAiStatusMsg(json.verificationMessage || "AI configuration updated.");
-      setGeminiKey("");
-      await onRefresh();
+      if (res.ok) {
+        await onRefresh();
+      }
     } finally {
-      setTestingAi(false);
+      setSwitchingRole(false);
     }
   };
 
+  const completeness = profile?.completenessScore ?? 0;
+
   return (
     <div className="grid gap-6 lg:grid-cols-12">
-      {/* Professional Profile Editor */}
+      {/* Left: Professional Career Profile Editor */}
       <Card className="lg:col-span-7">
         <CardHeader>
           <CardTitle>Professional Career Profile</CardTitle>
           <CardDescription>
-            Completeness Score: <strong>{profile?.completenessScore ?? 0}%</strong> — Updates
-            automatically trigger Skill Gap Detection & Roadmap Synchronization.
+            Keep your target role, experience, and portfolio links up to date so your gap analysis
+            and study roadmap stay accurate.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -213,7 +206,7 @@ export function ProfileSettingsSection({ data, onRefresh }: ProfileSettingsSecti
 
             <div>
               <label htmlFor="prof-target-role" className="mb-1 block text-xs font-medium">
-                Target Career Role (Changing this automatically adapts your Learning Roadmap)
+                Target Career Role
               </label>
               <select
                 id="prof-target-role"
@@ -231,7 +224,7 @@ export function ProfileSettingsSection({ data, onRefresh }: ProfileSettingsSecti
 
             <div>
               <label htmlFor="prof-goals" className="mb-1 block text-xs font-medium">
-                Career Goals & Target Timeline
+                Career Goals &amp; Timeline
               </label>
               <Textarea
                 id="prof-goals"
@@ -298,7 +291,7 @@ export function ProfileSettingsSection({ data, onRefresh }: ProfileSettingsSecti
             {/* Portfolio Projects Editor */}
             <div className="rounded-xl border border-border p-3.5">
               <div className="text-xs font-semibold">
-                Portfolio Projects ({projects.length}) — Boosts Portfolio & Readiness Score
+                Portfolio Projects ({projects.length})
               </div>
               <div className="mt-2 space-y-2">
                 {projects.map((p, idx) => (
@@ -353,17 +346,8 @@ export function ProfileSettingsSection({ data, onRefresh }: ProfileSettingsSecti
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-xs">
-              <input
-                type="checkbox"
-                checked={inactivityReminders}
-                onChange={(e) => setInactivityReminders(e.target.checked)}
-              />
-              <span>Enable Automation 5 Inactivity Nudges & Weekly Progress Alerts</span>
-            </label>
-
             {profileSavedMsg ? (
-              <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300">
+              <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 p-3 text-xs text-emerald-300">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>{profileSavedMsg}</span>
               </div>
@@ -371,114 +355,123 @@ export function ProfileSettingsSection({ data, onRefresh }: ProfileSettingsSecti
 
             <Button type="submit" disabled={savingProfile}>
               <Save className="h-4 w-4" />
-              <span>{savingProfile ? "Saving & Running Automations..." : "Save Profile"}</span>
+              <span>{savingProfile ? "Saving Profile..." : "Save Profile"}</span>
             </Button>
           </form>
         </CardContent>
       </Card>
 
-      {/* AI Engine & Security Configuration */}
+      {/* Right: Consumer Workspace Role & Notification Preferences (No Dev/API-Key Boxes) */}
       <div className="space-y-6 lg:col-span-5">
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Cpu className="h-4 w-4 text-primary" />
-                <span>Google Gemini 4 AI Configuration</span>
-              </CardTitle>
-              <Badge
-                variant={
-                  data.aiStatus.connectionState === "error"
-                    ? "warning"
-                    : data.aiStatus.geminiConfigured
-                    ? "success"
-                    : "secondary"
-                }
-              >
-                {data.aiStatus.connectionState === "error"
-                  ? "Key Error (Fallback Active)"
-                  : data.aiStatus.geminiConfigured
-                  ? "Live Gemini Connected"
-                  : "Hybrid RAG Mode"}
-              </Badge>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="text-base">Profile Completeness</CardTitle>
+              <Badge variant={completeness >= 80 ? "success" : "default"}>{completeness}%</Badge>
             </div>
             <CardDescription>
-              Uses <code>@google/genai</code> Interactions API (<code>gemini-4-hydrogen</code> +{" "}
-              <code>gemini-embedding-2</code>). Set <code>GEMINI_API_KEY</code> in{" "}
-              <code>.env</code> or test a runtime key below.
+              Adding projects, a target role, and a confirmed resume improves readiness accuracy.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSaveAiConfig} className="space-y-4">
-              <div>
-                <label htmlFor="gemini-model-select" className="mb-1 block text-xs font-medium">
-                  Active Gemini 4 Model
-                </label>
-                <select
-                  id="gemini-model-select"
-                  value={geminiModel}
-                  onChange={(e) => setGeminiModel(e.target.value)}
-                  className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                >
-                  <option value="gemini-4-hydrogen">gemini-4-hydrogen (Balanced Multimodal)</option>
-                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fastest High-Availability)</option>
-                  <option value="gemini-4-argon">gemini-4-argon (Fast Reasoning)</option>
-                  <option value="gemini-4-neon">gemini-4-neon (Frontier Speed)</option>
-                  <option value="gemini-4-carbon">gemini-4-carbon (Deepest Frontier)</option>
-                  <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Ultra-Fast Lite)</option>
-                  <option value="gemma-4-26b-a4b-it">gemma-4-26b-a4b-it (Gemma 4 Open MoE)</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="gemini-api-key" className="mb-1 block text-xs font-medium">
-                  Runtime GEMINI_API_KEY (Server-Memory Only — Never Exposed to Other Users)
-                </label>
-                <Input
-                  id="gemini-api-key"
-                  type="password"
-                  autoComplete="off"
-                  placeholder={
-                    data.aiStatus.geminiConfigured
-                      ? "•••••••••••••••• (Configured)"
-                      : "Paste AIza... key from Google AI Studio"
-                  }
-                  value={geminiKey}
-                  onChange={(e) => setGeminiKey(e.target.value)}
-                />
-              </div>
-
-              {aiStatusMsg ? (
-                <div
-                  role="status"
-                  className={`rounded-lg border p-3 text-xs font-medium ${
-                    aiVerifiedOk
-                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
-                      : aiVerifiedOk === false
-                      ? "border-destructive/40 bg-destructive/10 text-destructive"
-                      : "border-border bg-muted/40 text-foreground"
-                  }`}
-                >
-                  {aiStatusMsg}
-                </div>
-              ) : null}
-
-              <Button type="submit" variant="outline" className="w-full" disabled={testingAi}>
-                {testingAi ? "Testing Gemini Connection..." : "Save & Test AI Connection"}
-              </Button>
-            </form>
+            <Progress value={completeness} label="Profile completeness" />
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Security & Data Governance Guarantees</CardTitle>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="text-base">Workspace Access Role</CardTitle>
+              <Badge variant={isRecruiter ? "default" : "outline"}>
+                {isRecruiter ? "Recruiter" : "Candidate"}
+              </Badge>
+            </div>
+            <CardDescription>
+              Switch between Candidate tools and Recruiter hiring access for the HR Command Center.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2 text-xs text-muted-foreground">
-            <p>• Passwords hashed with 12-round salted Bcrypt; sessions stored in HttpOnly JWT cookies.</p>
-            <p>• Strict per-user Object-Level Authorization on all resume, skill, roadmap, and chat queries.</p>
-            <p>• SSRF private-network blocking & 10 MB upload bounds on external inputs.</p>
-            <p>• Self-reported ratings are explicitly separated from assessment-verified competency.</p>
+          <CardContent className="space-y-3">
+            <button
+              type="button"
+              disabled={switchingRole}
+              onClick={() => void handleWorkspaceRoleSwitch("USER")}
+              className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-xs transition-all ${
+                !isRecruiter
+                  ? "border-[#3b82f6] bg-blue-500/10 text-white"
+                  : "border-border bg-background text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
+              <div>
+                <div className="font-bold text-foreground">Candidate Mode</div>
+                <p className="mt-0.5 text-muted-foreground">
+                  Skill gap analysis, resume builder, ATS checker, roadmap, and job applications.
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              disabled={switchingRole}
+              onClick={() => void handleWorkspaceRoleSwitch("RECRUITER")}
+              className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-xs transition-all ${
+                isRecruiter
+                  ? "border-pink-500 bg-pink-500/10 text-white"
+                  : "border-border bg-background text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Users className="mt-0.5 h-4 w-4 shrink-0 text-pink-400" />
+              <div>
+                <div className="font-bold text-foreground">Recruiter Mode</div>
+                <p className="mt-0.5 text-muted-foreground">
+                  Unlocks the Recruiter HR Command Center to manage applicants and post job
+                  requisitions.
+                </p>
+              </div>
+            </button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Bell className="h-4 w-4 text-primary" />
+              <span>Notification Preferences</span>
+            </CardTitle>
+            <CardDescription>
+              Choose which progress updates and readiness alerts appear in your workspace.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-xs">
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border p-3">
+              <div>
+                <div className="font-semibold text-foreground">Weekly Study Reminders</div>
+                <div className="text-muted-foreground">
+                  Receive gentle nudges when weekly study tasks fall behind schedule.
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={inactivityReminders}
+                onChange={(e) => setInactivityReminders(e.target.checked)}
+                className="h-4 w-4 accent-[#3b82f6]"
+              />
+            </label>
+
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border p-3">
+              <div>
+                <div className="font-semibold text-foreground">Role Readiness Alerts</div>
+                <div className="text-muted-foreground">
+                  Get notified when your readiness score crosses application milestones.
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={emailNotifications}
+                onChange={(e) => setEmailNotifications(e.target.checked)}
+                className="h-4 w-4 accent-[#3b82f6]"
+              />
+            </label>
           </CardContent>
         </Card>
       </div>

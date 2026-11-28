@@ -13,7 +13,33 @@ import {
   Scatter,
   ZAxis,
 } from "recharts";
-import { Pause, Play, ChevronDown } from "lucide-react";
+import {
+  Pause,
+  Play,
+  ChevronDown,
+  Zap,
+  GraduationCap,
+  Users,
+  Bot,
+  ArrowRight,
+  FileEdit,
+  Target,
+  TrendingUp,
+  Layers,
+  CheckCircle2,
+  XCircle,
+  Lightbulb,
+  HelpCircle,
+  Compass,
+  Code2,
+  Database,
+  Cloud,
+  Shield,
+  Terminal,
+  Smartphone,
+  Cpu,
+  type LucideIcon,
+} from "lucide-react";
 import { DashboardPayload, DashboardSectionId } from "@/types/dashboard";
 import { Button } from "@/components/ui/button";
 import { Tilt3DCard } from "@/components/ui/tilt-card";
@@ -52,56 +78,56 @@ const JOURNEY_CARDS: Array<{
   {
     step: "01",
     title: "Ingestion",
-    desc: "Upload your resume and job description to get started.",
-    cta: "Start Ingestion ➡️",
+    desc: "Upload your resume and target job description to start the audit.",
+    cta: "Start Ingestion",
     target: "m1",
   },
   {
     step: "02",
     title: "Extraction",
-    desc: "AI identifies your key skills and experience automatically.",
-    cta: "Go to Extraction ➡️",
+    desc: "Identify technical, domain, and soft skills from both documents.",
+    cta: "Go to Extraction",
     target: "m2",
   },
   {
     step: "03",
     title: "Analysis",
-    desc: "Visualize skill gaps and market demand in real-time.",
-    cta: "View Analysis ➡️",
+    desc: "Benchmark your proficiency against role requirements and simulate gains.",
+    cta: "View Analysis",
     target: "m3",
   },
   {
     step: "04",
     title: "Report",
-    desc: "Get a personalized 4-week roadmap and optimized resume.",
-    cta: "Get Report ➡️",
+    desc: "Review a 4-week study plan, role fit summary, and compensation outlook.",
+    cta: "Get Report",
     target: "m4",
   },
 ];
 
-const LEARNING_TRACKS = [
-  "🐍 Python Advanced",
-  "📊 Power BI & SQL Master",
-  "☁️ AWS Solutions Certified",
-  "⚛️ Next.js & TypeScript",
-  "🤖 LLM & RAG Engineering",
-  "🛡️ Cybersecurity & OWASP",
-  "🐳 Docker & Kubernetes",
-  "📱 React Native & Flutter",
+const LEARNING_TRACKS: Array<{ label: string; icon: LucideIcon }> = [
+  { label: "Python Engineering", icon: Terminal },
+  { label: "SQL & Analytics", icon: Database },
+  { label: "Cloud Architecture", icon: Cloud },
+  { label: "Next.js & TypeScript", icon: Code2 },
+  { label: "LLM & RAG Systems", icon: Cpu },
+  { label: "Application Security", icon: Shield },
+  { label: "Containers & CI/CD", icon: Layers },
+  { label: "Cross-Platform Mobile", icon: Smartphone },
 ];
 
 const FAQS = [
   {
-    q: "How does the AI skill gap & ATS analysis work?",
-    a: "SkillGapAI parses binary PDF and DOCX resumes, extracts canonical technical and soft skills with confidence scores, and compares your verified + self-reported proficiencies against industry frameworks (O*NET 29.0 & SFIA 9) and target job descriptions.",
+    q: "How does the skill gap and ATS analysis work?",
+    a: "SkillGapAI extracts skills, section structure, and experience highlights from PDF, DOCX, or pasted resumes, then compares your verified and self-reported proficiency against O*NET 29.0 / SFIA 9 role benchmarks and your target job description.",
   },
   {
-    q: "Is my personal data and uploaded resume secure?",
-    a: "Yes. Every account uses 12-round Bcrypt password hashing, HttpOnly JWT sessions, strict per-user Object-Level Authorization, and private database isolation.",
+    q: "Who can see my uploaded resume and profile data?",
+    a: "Your resumes, skill ratings, and learning roadmap are private to your workspace. Candidate profiles only appear in the Recruiter HR Portal when you explicitly click Apply Now on a job listing.",
   },
   {
-    q: "Can I build an ATS-optimized resume and apply directly?",
-    a: "Absolutely! Use our 3-step AI Resume Builder with 4 executive templates and live Gemini bullet enhancement, verify it in the ATS Score Checker, and apply to live roles in the Student Workstation.",
+    q: "Can I build an ATS-friendly resume and test it right away?",
+    a: "Yes. Choose one of four single-column executive templates in the AI Resume Builder, refine bullet points with AI suggestions, export to PDF or HTML, and validate keyword alignment in the ATS Score Checker.",
   },
 ];
 
@@ -109,14 +135,17 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
   const [motionPaused, setMotionPaused] = React.useState(false);
   const [openFaq, setOpenFaq] = React.useState<number | null>(0);
 
-  const liveReadiness = data?.latestReport?.careerReadinessScore;
+  const liveReadiness = Math.round(data?.latestReport?.careerReadinessScore ?? 0);
+  const trackedSkillsCount = data?.userSkills.length ?? 0;
+  const catalogSkillsCount = data?.allSkills.length || 42;
+  const roleFrameworksCount = data?.allRoles.length || 10;
 
   return (
     <div
       className="space-y-16 pb-8"
       data-motion-paused={motionPaused ? "true" : "false"}
     >
-      {/* 1. HERO SECTION + 3D ANIMATED AI LASER RESUME SCANNER */}
+      {/* 1. HERO SECTION + 3D ANIMATED RESUME SCANNER */}
       <section className="sg-hero-bg relative overflow-hidden rounded-3xl border border-white/10 px-6 py-12 shadow-[0_20px_50px_rgba(0,0,0,0.45)] sm:px-12 lg:py-16">
         <div className="mb-3 flex justify-end">
           <button
@@ -131,27 +160,29 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
 
         <div className="grid items-center gap-12 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3.5 py-1 text-xs font-bold text-blue-300">
-              <span>⚡ Next-Gen Career Intelligence Platform</span>
-              {liveReadiness !== undefined ? (
+            <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3.5 py-1 text-xs font-bold text-blue-300">
+              <Zap className="h-3.5 w-3.5 text-blue-400" />
+              <span>Career Readiness &amp; ATS Platform</span>
+              {data?.latestReport ? (
                 <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-emerald-300">
-                  Live Readiness: {liveReadiness}%
+                  Readiness: {liveReadiness}%
                 </span>
               ) : null}
             </div>
 
             <h1 className="bg-gradient-to-r from-white via-slate-100 to-[#93c5fd] bg-clip-text text-4xl font-black leading-[1.08] tracking-tight text-transparent sm:text-6xl">
-              Unlock Your Career Potential
+              Measure Your Skill Gaps and Ship Job-Ready Applications
             </h1>
 
-            <p className="max-w-xl text-base leading-relaxed text-slate-200/90 sm:text-xl">
-              AI-powered skill gap analysis, ATS resume optimization, and personalized learning
-              paths engineered to land your dream role.
+            <p className="max-w-xl text-base leading-relaxed text-slate-200/90 sm:text-lg">
+              Compare your resume against industry skill frameworks, uncover missing keywords before
+              you apply, and follow a structured weekly learning roadmap.
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-3.5 pt-2">
               <Button size="lg" onClick={() => onNavigate("student-hub")}>
-                🎓 Student Access
+                <GraduationCap className="h-4 w-4" />
+                <span>Student Workspace</span>
               </Button>
               <Button
                 size="lg"
@@ -159,14 +190,12 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
                 onClick={() => onNavigate("hr-portal")}
                 className="border-pink-500/40 bg-pink-500/10 text-pink-200 hover:bg-pink-500/20 hover:text-white"
               >
-                👥 Recruiter Portal
+                <Users className="h-4 w-4" />
+                <span>Recruiter Portal</span>
               </Button>
-              <Button
-                size="lg"
-                variant="secondary"
-                onClick={() => onNavigate("assistant")}
-              >
-                🤖 AI Career Mentor
+              <Button size="lg" variant="secondary" onClick={() => onNavigate("assistant")}>
+                <Bot className="h-4 w-4" />
+                <span>AI Career Mentor</span>
               </Button>
             </div>
           </div>
@@ -175,13 +204,11 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
           <div className="flex justify-center lg:col-span-5">
             <Tilt3DCard maxTiltDeg={10} className="relative">
               <div className="relative h-[340px] w-[270px] rounded-2xl border border-blue-500/30 bg-gradient-to-br from-[#1e293b] to-[#0f172a] p-5 shadow-[0_25px_60px_rgba(37,99,235,0.28)]">
-                {/* Laser Beam */}
                 <div
                   aria-hidden="true"
                   className="sg-laser-line pointer-events-none absolute inset-x-2 top-0 z-20 h-1 rounded-full bg-gradient-to-r from-transparent via-[#60a5fa] to-transparent shadow-[0_0_18px_4px_rgba(59,130,246,0.85)]"
                 />
 
-                {/* Resume Paper Skeleton */}
                 <div className="flex items-center gap-3 border-b border-white/10 pb-3">
                   <div className="h-10 w-10 rounded-full bg-blue-500/25" />
                   <div className="space-y-1.5">
@@ -209,18 +236,18 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
                   <div className="h-2.5 w-3/4 rounded bg-white/10" />
                 </div>
 
-                {/* Floating Skill Detection Pills */}
                 <span className="sg-floating-pill absolute -left-7 top-10 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300 shadow-lg backdrop-blur">
-                  TypeScript • 98%
+                  TypeScript • Verified
                 </span>
                 <span className="sg-floating-pill absolute -right-8 top-28 rounded-full border border-blue-400/40 bg-blue-500/20 px-3 py-1 text-xs font-bold text-blue-200 shadow-lg backdrop-blur">
-                  96% Role Match
+                  Role Fit Mapped
                 </span>
                 <span className="sg-floating-pill absolute -left-5 bottom-12 rounded-full border border-purple-400/40 bg-purple-500/20 px-3 py-1 text-xs font-bold text-purple-200 shadow-lg backdrop-blur">
-                  Leadership
+                  System Design
                 </span>
-                <span className="sg-floating-pill absolute -right-6 bottom-6 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300 shadow-lg backdrop-blur">
-                  ✓ ATS Optimized
+                <span className="sg-floating-pill absolute -right-6 bottom-6 inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300 shadow-lg backdrop-blur">
+                  <CheckCircle2 className="h-3 w-3" />
+                  <span>ATS Checked</span>
                 </span>
               </div>
             </Tilt3DCard>
@@ -228,13 +255,13 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
         </div>
       </section>
 
-      {/* 2. STATS BAR */}
+      {/* 2. REAL LIVE CATALOG & WORKSPACE METRICS (No Fake Vanity Claims) */}
       <section className="grid grid-cols-2 gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur sm:grid-cols-4 sm:p-8">
         {[
-          { num: "12k+", label: "Users Trained" },
-          { num: "89%", label: "Hiring Success Rate" },
-          { num: "98%", label: "AI Parsing Accuracy" },
-          { num: "50k+", label: "Resumes Optimized" },
+          { num: String(catalogSkillsCount), label: "Canonical Skills Indexed" },
+          { num: String(roleFrameworksCount), label: "O*NET & SFIA Role Benchmarks" },
+          { num: String(trackedSkillsCount), label: "Skills on Your Profile" },
+          { num: `${liveReadiness}%`, label: "Current Role Readiness" },
         ].map((st) => (
           <div key={st.label} className="text-center">
             <div className="text-3xl font-extrabold text-[#3b82f6] sm:text-4xl">{st.num}</div>
@@ -245,15 +272,19 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
         ))}
       </section>
 
-      {/* 3. HOW IT WORKS + 4. START YOUR JOURNEY (Exact 4 Cards from User Screenshot!) */}
+      {/* 3. START YOUR JOURNEY (4 Pipeline Cards) */}
       <section className="space-y-8">
         <div className="text-center">
+          <div className="mx-auto mb-2 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-blue-400">
+            <Compass className="h-4 w-4" />
+            <span>Four-Step Workflow</span>
+          </div>
           <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-            🗺️ Start Your Journey
+            Start Your Journey
           </h2>
           <p className="mt-2 text-sm text-slate-400 sm:text-base">
-            1 Upload: Resume &amp; JD → 2 Extract: AI Parsing → 3 Analyze: Gap Detection → 4 Report:
-            Get Hired
+            1. Upload Resume &amp; JD → 2. Extract Skills → 3. Benchmark Gaps → 4. Build Your
+            Roadmap
           </p>
         </div>
 
@@ -273,7 +304,8 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
                   className="mt-6 w-full rounded-lg bg-[#3b82f6] font-bold text-white hover:bg-[#2563eb]"
                   onClick={() => onNavigate(card.target)}
                 >
-                  {card.cta}
+                  <span>{card.cta}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" />
                 </Button>
               </div>
             </Tilt3DCard>
@@ -281,14 +313,14 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
         </div>
       </section>
 
-      {/* 5. 🚀 POWERFUL CAREER SUPERPOWERS (Exact 2 Neon Glow-Orb Cards from User Screenshot!) */}
+      {/* 4. CAREER TOOLS (Resume Builder & ATS Score Checker) */}
       <section className="space-y-8">
         <div className="text-center">
           <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-            🚀 Powerful Career Superpowers
+            Resume &amp; ATS Tools
           </h2>
           <p className="mt-2 text-sm text-slate-400 sm:text-base">
-            Everything you need to land your dream job, powered by advanced AI agencies.
+            Draft clean single-column resumes and test keyword alignment against real job listings.
           </p>
         </div>
 
@@ -301,14 +333,14 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
                   aria-hidden="true"
                   className="pointer-events-none absolute -top-12 h-40 w-40 rounded-full bg-purple-500/25 blur-3xl"
                 />
-                <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-purple-400/30 bg-purple-500/15 text-4xl shadow-[0_0_35px_rgba(168,85,247,0.45)]">
-                  📝
+                <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-purple-400/30 bg-purple-500/15 text-purple-300 shadow-[0_0_35px_rgba(168,85,247,0.45)]">
+                  <FileEdit className="h-9 w-9" />
                 </div>
                 <div className="mt-6 space-y-2.5">
                   <h3 className="text-2xl font-extrabold text-white">AI Resume Builder</h3>
                   <p className="mx-auto max-w-md text-sm leading-relaxed text-slate-400">
-                    Craft executive Ivy League, Minimal, Modern, or Creative resumes with live
-                    Gemini bullet optimization and instant PDF export.
+                    Format Ivy League, Minimal, Modern, or Creative resumes with AI bullet-point
+                    refinements and print-ready PDF export.
                   </p>
                 </div>
                 <Button
@@ -316,7 +348,8 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
                   className="mt-8 w-full max-w-xs bg-[#3b82f6] hover:bg-[#2563eb]"
                   onClick={() => onNavigate("resume-builder")}
                 >
-                  Build Your Resume 🚀
+                  <span>Build Your Resume</span>
+                  <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
             </div>
@@ -330,14 +363,14 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
                   aria-hidden="true"
                   className="pointer-events-none absolute -top-12 h-40 w-40 rounded-full bg-emerald-500/25 blur-3xl"
                 />
-                <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-500/15 text-4xl shadow-[0_0_35px_rgba(16,185,129,0.45)]">
-                  🎯
+                <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-500/15 text-emerald-300 shadow-[0_0_35px_rgba(16,185,129,0.45)]">
+                  <Target className="h-9 w-9" />
                 </div>
                 <div className="mt-6 space-y-2.5">
                   <h3 className="text-2xl font-extrabold text-white">ATS Score Checker</h3>
                   <p className="mx-auto max-w-md text-sm leading-relaxed text-slate-400">
-                    Audit PDF layering, section architecture, power-verb density, and exact target
-                    job keyword alignment before applying.
+                    Audit document parseability, section headings, action-verb strength, and exact
+                    target job keyword coverage before applying.
                   </p>
                 </div>
                 <Button
@@ -346,7 +379,8 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
                   className="mt-8 w-full max-w-xs"
                   onClick={() => onNavigate("ats")}
                 >
-                  Check ATS Score 📊
+                  <span>Check ATS Score</span>
+                  <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
             </div>
@@ -354,62 +388,67 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
         </div>
       </section>
 
-      {/* 6. 🚪 CHOOSE YOUR PORTAL */}
+      {/* 5. CHOOSE YOUR WORKSPACE */}
       <section className="space-y-8">
         <div className="text-center">
           <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-            🚪 Choose Your Portal
+            Choose Your Workspace
           </h2>
           <p className="mt-2 text-sm text-slate-400">
-            Dedicated workspaces connecting verified candidates directly with hiring teams.
+            Dedicated views for job seekers and hiring teams, protected by role-based access.
           </p>
         </div>
 
         <div className="grid gap-8 md:grid-cols-2">
-          {/* Student Workstation */}
           <div className="overflow-hidden rounded-2xl border border-white/10 border-b-4 border-b-[#3b82f6] bg-gradient-to-br from-[#0f172a] to-[#020617] shadow-xl">
             <div className="bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6] px-6 py-4">
-              <div className="text-xs font-bold uppercase tracking-wider text-blue-100">
-                🎓 For Job Seekers
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-100">
+                <GraduationCap className="h-4 w-4" />
+                <span>For Candidates</span>
               </div>
-              <h3 className="text-2xl font-extrabold text-white">Student Workstation</h3>
+              <h3 className="mt-0.5 text-2xl font-extrabold text-white">Student Workstation</h3>
             </div>
             <div className="space-y-5 p-6">
               <p className="text-sm text-slate-400">
-                Track 4-milestone readiness missions, evolve resume versions, erase skill gaps, and
-                one-click apply on the Smart Job Board.
+                Track readiness milestones, manage resume versions, verify weak skills with quizzes,
+                and apply to open roles on the Smart Job Board.
               </p>
               <div className="flex flex-wrap gap-2">
-                {["Skill Gaps", "Smart Job Board", "Resume AI", "Verified Badges"].map((chip) => (
-                  <span
-                    key={chip}
-                    className="rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-xs font-semibold text-blue-300"
-                  >
-                    {chip}
-                  </span>
-                ))}
+                {["Skill Gaps", "Smart Job Board", "Resume Versions", "Skill Quizzes"].map(
+                  (chip) => (
+                    <span
+                      key={chip}
+                      className="rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-xs font-semibold text-blue-300"
+                    >
+                      {chip}
+                    </span>
+                  )
+                )}
               </div>
               <Button className="w-full" onClick={() => onNavigate("student-hub")}>
-                Enter Student Portal 🚀
+                <span>Open Student Portal</span>
+                <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
           </div>
 
-          {/* Recruiter Hub */}
           <div className="overflow-hidden rounded-2xl border border-white/10 border-b-4 border-b-[#ec4899] bg-gradient-to-br from-[#0f172a] to-[#020617] shadow-xl">
             <div className="bg-gradient-to-r from-[#831843] to-[#ec4899] px-6 py-4">
-              <div className="text-xs font-bold uppercase tracking-wider text-pink-100">
-                👥 For Hiring Teams
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-pink-100">
+                <Users className="h-4 w-4" />
+                <span>For Hiring Teams (Recruiter Role Required)</span>
               </div>
-              <h3 className="text-2xl font-extrabold text-white">Recruiter HR Command Center</h3>
+              <h3 className="mt-0.5 text-2xl font-extrabold text-white">
+                Recruiter HR Command Center
+              </h3>
             </div>
             <div className="space-y-5 p-6">
               <p className="text-sm text-slate-400">
-                Publish job requisitions, AI-screen incoming applicants across a 5-stage Kanban
-                pipeline, and analyze talent pool skill supply.
+                Publish job requisitions, review incoming applicants across a 5-stage Kanban
+                pipeline, and inspect talent pool analytics.
               </p>
               <div className="flex flex-wrap gap-2">
-                {["Post Jobs", "AI Screen", "5-Stage Kanban", "Talent Analytics"].map((chip) => (
+                {["Post Jobs", "Fit Screening", "5-Stage Kanban", "Pipeline CSV"].map((chip) => (
                   <span
                     key={chip}
                     className="rounded-full border border-pink-500/30 bg-pink-500/10 px-3 py-1 text-xs font-semibold text-pink-300"
@@ -422,19 +461,23 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
                 className="w-full bg-pink-600 text-white hover:bg-pink-700"
                 onClick={() => onNavigate("hr-portal")}
               >
-                Access HR Portal 🔐
+                <span>Open HR Portal</span>
+                <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 7. GLOBAL SKILL DEMAND & CLUSTER VISUALIZATIONS */}
+      {/* 6. MARKET SKILL DEMAND & CLUSTER VISUALIZATIONS */}
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-white/10 bg-[#0f172a]/70 p-6">
-          <h3 className="text-lg font-bold text-white">🌐 Global Skill Demand Heatmap</h3>
-          <p className="mb-4 text-xs text-slate-400">
-            2026 hiring demand index across technical engineering pillars
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-blue-400" />
+            <h3 className="text-lg font-bold text-white">Industry Skill Demand Index</h3>
+          </div>
+          <p className="mb-4 mt-1 text-xs text-slate-400">
+            Relative hiring demand index across core software and data engineering domains
           </p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -442,9 +485,7 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                 <XAxis type="number" domain={[0, 100]} stroke="#94a3b8" fontSize={11} />
                 <YAxis type="category" dataKey="skill" width={105} stroke="#e2e8f0" fontSize={11} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155" }}
-                />
+                <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155" }} />
                 <Bar dataKey="Demand" fill="#3b82f6" radius={[0, 6, 6, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -452,16 +493,33 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-[#0f172a]/70 p-6">
-          <h3 className="text-lg font-bold text-white">🔮 3D Skill Cluster Analysis</h3>
-          <p className="mb-4 text-xs text-slate-400">
-            Salary growth (X) vs. job opening velocity (Y) &amp; market volume (Bubble Z)
+          <div className="flex items-center gap-2">
+            <Layers className="h-4 w-4 text-cyan-400" />
+            <h3 className="text-lg font-bold text-white">Domain Cluster Matrix</h3>
+          </div>
+          <p className="mb-4 mt-1 text-xs text-slate-400">
+            Compensation index (X) vs. hiring growth velocity (Y) &amp; opening volume (Z)
           </p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <ScatterChart margin={{ top: 10, right: 16, bottom: 10, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis type="number" dataKey="x" name="Salary Index" domain={[55, 100]} stroke="#94a3b8" fontSize={11} />
-                <YAxis type="number" dataKey="y" name="Velocity" domain={[65, 100]} stroke="#94a3b8" fontSize={11} />
+                <XAxis
+                  type="number"
+                  dataKey="x"
+                  name="Compensation Index"
+                  domain={[55, 100]}
+                  stroke="#94a3b8"
+                  fontSize={11}
+                />
+                <YAxis
+                  type="number"
+                  dataKey="y"
+                  name="Growth Velocity"
+                  domain={[65, 100]}
+                  stroke="#94a3b8"
+                  fontSize={11}
+                />
                 <ZAxis type="number" dataKey="z" range={[90, 420]} />
                 <Tooltip
                   cursor={{ strokeDasharray: "3 3" }}
@@ -474,56 +532,79 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
         </div>
       </section>
 
-      {/* 8. RECOMMENDED LEARNING PATHS PILLS + REAL RESULTS BEFORE/AFTER */}
+      {/* 7. LEARNING TRACKS + BEFORE/AFTER COMPARISON (Overflow Fixed!) */}
       <section className="space-y-6">
         <div className="flex flex-wrap items-center justify-center gap-2.5">
-          {LEARNING_TRACKS.map((track) => (
-            <button
-              key={track}
-              type="button"
-              onClick={() => onNavigate("roadmap")}
-              className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-bold text-slate-200 transition-colors hover:border-[#3b82f6] hover:bg-blue-500/15"
-            >
-              {track}
-            </button>
-          ))}
+          {LEARNING_TRACKS.map((track) => {
+            const Icon = track.icon;
+            return (
+              <button
+                key={track.label}
+                type="button"
+                onClick={() => onNavigate("roadmap")}
+                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-bold text-slate-200 transition-colors hover:border-[#3b82f6] hover:bg-blue-500/15"
+              >
+                <Icon className="h-3.5 w-3.5 text-blue-400" />
+                <span>{track.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="grid gap-6 rounded-2xl border border-white/10 bg-white/[0.03] p-6 md:grid-cols-3">
           <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-5">
-            <div className="text-xs font-bold uppercase text-rose-300">Before Optimization ❌</div>
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-rose-300">
+              <XCircle className="h-4 w-4 shrink-0" />
+              <span>Unstructured Draft</span>
+            </div>
             <div className="mt-2 text-4xl font-black text-rose-400">43 / 100</div>
             <p className="mt-2 text-xs text-slate-300">
-              Missing JD keywords, passive descriptions, and unverified self-reported skills.
+              Missing target job keywords, vague descriptions, and unverified self-reported skills.
             </p>
           </div>
+
           <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5">
-            <div className="text-xs font-bold uppercase text-emerald-300">After Optimization ✅</div>
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-emerald-300">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>Tailored &amp; Verified</span>
+            </div>
             <div className="mt-2 text-4xl font-black text-emerald-400">92 / 100</div>
             <p className="mt-2 text-xs text-slate-300">
-              ATS-verified formatting, quantified engineering action verbs, and verified badges.
+              Clean section headings, quantified engineering impact, and quiz-verified skill proof.
             </p>
           </div>
-          <div className="flex flex-col justify-between rounded-xl border border-blue-500/30 bg-blue-500/10 p-5">
+
+          <div className="flex min-w-0 flex-col justify-between rounded-xl border border-blue-500/30 bg-blue-500/10 p-5">
             <div>
-              <div className="text-xs font-bold uppercase text-blue-300">💡 Did You Know?</div>
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-blue-300">
+                <Lightbulb className="h-4 w-4 shrink-0" />
+                <span>Did You Know?</span>
+              </div>
               <p className="mt-2 text-xs leading-relaxed text-slate-200">
-                75% of resumes are filtered out by automated ATS parsers before reaching a hiring
-                engineering manager.
+                Most applicant tracking systems rank candidates by exact section headings and
+                role-specific skill alignment before recruiter review.
               </p>
             </div>
-            <Button size="sm" className="mt-4 w-full" onClick={() => onNavigate("m1")}>
-              🚀 Continue to Data Ingestion (Milestone 1)
+            <Button
+              size="sm"
+              className="mt-4 h-auto min-h-9 w-full max-w-full whitespace-normal px-3 py-2 text-center leading-snug"
+              onClick={() => onNavigate("m1")}
+            >
+              <span>Start Step 1: Ingestion</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
             </Button>
           </div>
         </div>
       </section>
 
-      {/* 9. FAQ ACCORDION */}
+      {/* 8. FAQ ACCORDION */}
       <section className="mx-auto max-w-4xl space-y-3">
-        <h2 className="pb-2 text-center text-2xl font-extrabold text-white">
-          ❓ Frequently Asked Questions
-        </h2>
+        <div className="flex items-center justify-center gap-2 pb-2">
+          <HelpCircle className="h-5 w-5 text-blue-400" />
+          <h2 className="text-center text-2xl font-extrabold text-white">
+            Frequently Asked Questions
+          </h2>
+        </div>
         {FAQS.map((item, idx) => {
           const expanded = openFaq === idx;
           return (
@@ -535,11 +616,11 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
                 type="button"
                 aria-expanded={expanded}
                 onClick={() => setOpenFaq(expanded ? null : idx)}
-                className="flex w-full items-center justify-between text-left text-sm font-bold text-white"
+                className="flex w-full items-center justify-between gap-3 text-left text-sm font-bold text-white"
               >
                 <span>{item.q}</span>
                 <ChevronDown
-                  className={`h-4 w-4 text-slate-400 transition-transform ${
+                  className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
                     expanded ? "rotate-180" : ""
                   }`}
                 />
@@ -552,7 +633,7 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
         })}
       </section>
 
-      {/* 10. FULL 5-COLUMN SKILLGAPAI FOOTER */}
+      {/* 9. FOOTER */}
       <footer className="rounded-3xl border border-white/10 bg-gradient-to-b from-[#0f172a] to-[#020617] px-6 py-10 text-xs text-slate-400 sm:px-10">
         <div className="grid gap-8 md:grid-cols-5">
           <div className="space-y-3 md:col-span-2">
@@ -561,12 +642,12 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
               <span className="text-base font-extrabold text-white">SkillGapAI</span>
             </div>
             <p className="max-w-xs leading-relaxed">
-              Enterprise-grade AI skill gap intelligence, ATS auditing, resume building, and
-              autonomous career roadmaps powered by PostgreSQL &amp; Google Gemini 4.
+              Practical skill gap benchmarking, ATS resume checks, and personalized weekly study
+              roadmaps for students, job seekers, and hiring teams.
             </p>
           </div>
           <div className="space-y-2">
-            <div className="font-bold uppercase tracking-wider text-white">Milestones</div>
+            <div className="font-bold uppercase tracking-wider text-white">Workflow</div>
             <button type="button" onClick={() => onNavigate("m1")} className="block hover:text-white">
               1. Data Ingestion
             </button>
@@ -581,31 +662,54 @@ export function SkillGapHomeGateway({ data, onNavigate }: SkillGapHomeGatewayPro
             </button>
           </div>
           <div className="space-y-2">
-            <div className="font-bold uppercase tracking-wider text-white">Superpowers</div>
-            <button type="button" onClick={() => onNavigate("resume-builder")} className="block hover:text-white">
+            <div className="font-bold uppercase tracking-wider text-white">Tools &amp; Portals</div>
+            <button
+              type="button"
+              onClick={() => onNavigate("resume-builder")}
+              className="block hover:text-white"
+            >
               AI Resume Builder
             </button>
             <button type="button" onClick={() => onNavigate("ats")} className="block hover:text-white">
               ATS Score Checker
             </button>
-            <button type="button" onClick={() => onNavigate("student-hub")} className="block hover:text-white">
+            <button
+              type="button"
+              onClick={() => onNavigate("student-hub")}
+              className="block hover:text-white"
+            >
               Student Portal
             </button>
-            <button type="button" onClick={() => onNavigate("hr-portal")} className="block hover:text-white">
-              HR Command Center
+            <button
+              type="button"
+              onClick={() => onNavigate("hr-portal")}
+              className="block hover:text-white"
+            >
+              Recruiter Portal
             </button>
           </div>
           <div className="space-y-2">
-            <div className="font-bold uppercase tracking-wider text-white">Contact Node</div>
+            <div className="font-bold uppercase tracking-wider text-white">Support</div>
             <div>support@skillgap.ai</div>
-            <div>Tech Innovation Hub</div>
-            <button type="button" onClick={() => onNavigate("feedback")} className="block text-blue-400 hover:underline">
-              Submit Feedback →
+            <div>Bengaluru, India</div>
+            <button
+              type="button"
+              onClick={() => onNavigate("contact")}
+              className="block hover:text-white"
+            >
+              Contact Support
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("feedback")}
+              className="block text-blue-400 hover:underline"
+            >
+              Share Feedback →
             </button>
           </div>
         </div>
         <div className="mt-8 border-t border-white/10 pt-5 text-center text-[11px] text-slate-500">
-          © 2026 SkillGapAI Inc. • Grounded in O*NET 29.0 &amp; SFIA 9 Frameworks.
+          © 2026 SkillGapAI • Aligned with O*NET 29.0 &amp; SFIA 9 Competency Frameworks.
         </div>
       </footer>
     </div>

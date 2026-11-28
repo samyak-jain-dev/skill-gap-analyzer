@@ -1,8 +1,32 @@
 "use client";
 
 import * as React from "react";
-import { Menu, X, Bell, LogOut, Cpu } from "lucide-react";
+import Link from "next/link";
+import {
+  Menu,
+  X,
+  Bell,
+  LogOut,
+  Home,
+  FolderInput,
+  Sparkles,
+  BarChart3,
+  FileSpreadsheet,
+  FileEdit,
+  Target,
+  GraduationCap,
+  Users,
+  Bot,
+  ShieldCheck,
+  Map,
+  Activity,
+  Settings,
+  MessageSquare,
+  Mail,
+  type LucideIcon,
+} from "lucide-react";
 import { DashboardPayload, DashboardSectionId } from "@/types/dashboard";
+import { SECTION_TO_PATH } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 interface SidebarShellProps {
@@ -16,61 +40,75 @@ interface SidebarShellProps {
 
 interface SidebarGroup {
   heading: string;
-  items: Array<{ id: DashboardSectionId; emoji: string; label: string }>;
+  items: Array<{
+    id: DashboardSectionId;
+    icon: LucideIcon;
+    label: string;
+    recruiterOnly?: boolean;
+  }>;
 }
 
 const SIDEBAR_GROUPS: SidebarGroup[] = [
   {
     heading: "START",
-    items: [{ id: "home", emoji: "🏠", label: "Home" }],
+    items: [{ id: "home", icon: Home, label: "Home" }],
   },
   {
     heading: "MILESTONE WORKFLOW",
     items: [
-      { id: "m1", emoji: "📂", label: "1. Data Ingestion" },
-      { id: "m2", emoji: "🧠", label: "2. Skill Extraction" },
-      { id: "m3", emoji: "📊", label: "3. Gap Analysis" },
-      { id: "m4", emoji: "📈", label: "4. Report & Dashboard" },
+      { id: "m1", icon: FolderInput, label: "1. Data Ingestion" },
+      { id: "m2", icon: Sparkles, label: "2. Skill Extraction" },
+      { id: "m3", icon: BarChart3, label: "3. Gap Analysis" },
+      { id: "m4", icon: FileSpreadsheet, label: "4. Final Report" },
     ],
   },
   {
-    heading: "CAREER SUPERPOWERS",
+    heading: "CAREER TOOLS",
     items: [
-      { id: "resume-builder", emoji: "📝", label: "AI Resume Builder" },
-      { id: "ats", emoji: "🎯", label: "ATS Score Checker" },
+      { id: "resume-builder", icon: FileEdit, label: "AI Resume Builder" },
+      { id: "ats", icon: Target, label: "ATS Score Checker" },
     ],
   },
   {
-    heading: "PORTALS & AI MENTOR",
+    heading: "WORKSPACES & MENTOR",
     items: [
-      { id: "student-hub", emoji: "🎓", label: "Student Dashboard" },
-      { id: "hr-portal", emoji: "👥", label: "Recruiter HR Portal" },
-      { id: "assistant", emoji: "🤖", label: "AI Career Mentor Chat" },
-      { id: "skills", emoji: "🛡️", label: "My Skills & Quizzes" },
-      { id: "roadmap", emoji: "🗺️", label: "Adaptive Roadmap" },
-      { id: "progress", emoji: "⚡", label: "Automations & Progress" },
-      { id: "settings", emoji: "⚙️", label: "Profile & Gemini Config" },
+      { id: "student-hub", icon: GraduationCap, label: "Student Dashboard" },
+      { id: "hr-portal", icon: Users, label: "Recruiter HR Portal", recruiterOnly: true },
+      { id: "assistant", icon: Bot, label: "AI Career Mentor" },
+      { id: "skills", icon: ShieldCheck, label: "My Skills & Quizzes" },
+      { id: "roadmap", icon: Map, label: "Learning Roadmap" },
+      { id: "progress", icon: Activity, label: "Progress & Activity" },
+      { id: "settings", icon: Settings, label: "Profile & Settings" },
     ],
   },
   {
     heading: "SUPPORT",
     items: [
-      { id: "feedback", emoji: "💬", label: "Feedback" },
-      { id: "contact", emoji: "📞", label: "Contact Us" },
+      { id: "feedback", icon: MessageSquare, label: "Feedback" },
+      { id: "contact", icon: Mail, label: "Contact Support" },
     ],
   },
+];
+
+const TOP_NAV_ITEMS: Array<{ id: DashboardSectionId; label: string }> = [
+  { id: "home", label: "Home" },
+  { id: "m1", label: "Ingestion" },
+  { id: "resume-builder", label: "Resume AI" },
+  { id: "ats", label: "ATS Checker" },
+  { id: "feedback", label: "Feedback" },
+  { id: "contact", label: "Contact" },
 ];
 
 export function SkillGapLogoMark() {
   return (
     <svg
-      width="35"
-      height="35"
+      width="34"
+      height="34"
       viewBox="0 0 40 40"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      className="shrink-0 drop-shadow-[0_0_12px_rgba(59,130,246,0.65)]"
+      className="shrink-0 drop-shadow-[0_0_12px_rgba(59,130,246,0.55)]"
     >
       <defs>
         <linearGradient id="sgShieldGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
@@ -131,6 +169,9 @@ export function SidebarShell({
     closeDrawer();
   };
 
+  const isRecruiter =
+    data.user?.role === "RECRUITER" || data.user?.role === "ADMIN";
+
   const initials = (data.user?.fullName || "SG")
     .split(" ")
     .map((w) => w[0])
@@ -140,81 +181,73 @@ export function SidebarShell({
 
   return (
     <div className="min-h-screen bg-[#020617] text-slate-100">
-      {/* SkillGapAI Floating Top Glass Navbar */}
-      <header className="sticky top-0 z-40 h-[70px] w-full border-b border-white/10 bg-[#0f172a]/95 px-4 shadow-[0_4px_20px_rgba(0,0,0,0.45)] backdrop-blur-md sm:px-8">
+      {/* Top Glass Navbar — Collapses cleanly into [☰ + Brand + Bell] under 768px (md) */}
+      <header className="sticky top-0 z-40 h-[68px] w-full border-b border-white/10 bg-[#0f172a]/95 px-4 shadow-[0_4px_20px_rgba(0,0,0,0.45)] backdrop-blur-md sm:px-6 lg:px-8">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-3">
-          {/* Left: Hamburger + Glowing Lightning Shield + SkillGapAI */}
-          <div className="flex items-center gap-3.5">
+          {/* Left: Drawer Menu Button + Brand */}
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               aria-label="Open navigation menu"
               aria-expanded={drawerOpen}
               onClick={openDrawer}
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 transition-all hover:border-[#3b82f6] hover:bg-[#3b82f6] hover:text-white"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 transition-all hover:border-[#3b82f6] hover:bg-[#3b82f6] hover:text-white"
             >
               <Menu className="h-5 w-5" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => onNavigate("home")}
+            <Link
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate("home");
+              }}
               className="flex items-center gap-2.5 text-left focus-visible:outline-none"
             >
               <SkillGapLogoMark />
-              <span className="text-lg font-extrabold tracking-wider text-white sm:text-xl">
+              <span className="whitespace-nowrap text-lg font-extrabold tracking-tight text-white sm:text-xl">
                 SkillGapAI
               </span>
-            </button>
+            </Link>
           </div>
 
-          {/* Right: Pill Nav Items matching skill-gap-ai.streamlit.app + AI & Notifications */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            {(
-              [
-                { id: "home", label: "Home" },
-                { id: "m1", label: "Ingestion" },
-                { id: "resume-builder", label: "Resume AI" },
-                { id: "ats", label: "ATS Checker" },
-                { id: "feedback", label: "Feedback" },
-                { id: "contact", label: "Contact" },
-              ] as Array<{ id: DashboardSectionId; label: string }>
-            ).map((nav) => {
-              const isActive = activeSection === nav.id;
-              return (
-                <button
-                  key={nav.id}
-                  type="button"
-                  onClick={() => onNavigate(nav.id)}
-                  className={cn(
-                    "hidden rounded-lg border px-4 py-1.5 text-xs font-semibold transition-all md:inline-flex",
-                    nav.id === "home" || nav.id === "feedback" || nav.id === "contact"
-                      ? "sm:inline-flex"
-                      : "lg:inline-flex",
-                    isActive
-                      ? "border-[#3b82f6] bg-[#3b82f6] text-white shadow-[0_4px_12px_rgba(59,130,246,0.35)]"
-                      : "border-white/10 bg-white/5 text-slate-200 hover:-translate-y-0.5 hover:border-[#3b82f6] hover:bg-[#3b82f6] hover:text-white"
-                  )}
-                >
-                  {nav.label}
-                </button>
-              );
-            })}
-
-            <button
-              type="button"
-              onClick={() => onNavigate("settings")}
-              title={`Active AI: ${data.aiStatus.activeModel}`}
-              className="hidden items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 xl:inline-flex"
+          {/* Right: Desktop Pill Links (>= 768px only, strict whitespace-nowrap) + Notifications */}
+          <div className="flex items-center gap-2">
+            <nav
+              aria-label="Primary navigation"
+              className="hidden items-center gap-1.5 md:flex lg:gap-2"
             >
-              <Cpu className="h-3.5 w-3.5" />
-              <span>{data.aiStatus.geminiConfigured ? data.aiStatus.activeModel : "RAG Ready"}</span>
-            </button>
+              {TOP_NAV_ITEMS.map((nav) => {
+                const isActive = activeSection === nav.id;
+                return (
+                  <Link
+                    key={nav.id}
+                    href={SECTION_TO_PATH[nav.id]}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate(nav.id);
+                    }}
+                    className={cn(
+                      "inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all lg:px-3.5",
+                      isActive
+                        ? "border-[#3b82f6] bg-[#3b82f6] text-white shadow-[0_4px_12px_rgba(59,130,246,0.35)]"
+                        : "border-white/10 bg-white/5 text-slate-200 hover:border-[#3b82f6] hover:bg-[#3b82f6] hover:text-white"
+                    )}
+                  >
+                    {nav.label}
+                  </Link>
+                );
+              })}
+            </nav>
 
-            <button
-              type="button"
-              onClick={() => onNavigate("notifications")}
+            <Link
+              href={SECTION_TO_PATH.notifications}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate("notifications");
+              }}
               aria-label="Notifications"
-              className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 hover:border-[#3b82f6] hover:text-white"
+              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 hover:border-[#3b82f6] hover:text-white"
             >
               <Bell className="h-4 w-4" />
               {data.unreadNotificationCount > 0 ? (
@@ -222,12 +255,12 @@ export function SidebarShell({
                   {data.unreadNotificationCount}
                 </span>
               ) : null}
-            </button>
+            </Link>
           </div>
         </div>
       </header>
 
-      {/* Off-Canvas 340px SkillGapAI Sidebar Drawer (Accessible on BOTH Desktop & Mobile via ☰) */}
+      {/* Off-Canvas Navigation Drawer */}
       <dialog
         ref={drawerRef}
         aria-label="SkillGapAI navigation drawer"
@@ -240,12 +273,11 @@ export function SidebarShell({
       >
         <div ref={scrollerRef} className="mwg-drawer-scroller">
           <nav ref={sheetRef} className="mwg-drawer-sheet">
-            {/* User Profile Header Block */}
             <div className="border-b border-white/10 p-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <SkillGapLogoMark />
-                  <span className="text-base font-extrabold tracking-wider text-white">
+                  <span className="text-base font-extrabold tracking-tight text-white">
                     SkillGapAI
                   </span>
                 </div>
@@ -261,7 +293,7 @@ export function SidebarShell({
               </div>
 
               <div className="mt-4 flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 text-sm font-extrabold text-white">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 text-sm font-extrabold text-white">
                   {initials}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -269,9 +301,11 @@ export function SidebarShell({
                     {data.user?.fullName || "Candidate"}
                   </div>
                   <div className="flex items-center gap-2 text-xs text-slate-400">
-                    <span className="text-emerald-400">Pro AI Plan</span>
+                    <span className={isRecruiter ? "text-pink-300" : "text-blue-300"}>
+                      {isRecruiter ? "Recruiter Mode" : "Candidate Mode"}
+                    </span>
                     <span>•</span>
-                    <span>{data.latestReport?.careerReadinessScore ?? 0}% Ready</span>
+                    <span>{Math.round(data.latestReport?.careerReadinessScore ?? 0)}% Ready</span>
                   </div>
                 </div>
               </div>
@@ -287,24 +321,33 @@ export function SidebarShell({
                   <ul className="space-y-1">
                     {group.items.map((item) => {
                       const active = activeSection === item.id;
+                      const Icon = item.icon;
                       return (
                         <li key={item.id}>
-                          <button
-                            type="button"
-                            onClick={() => handleSelectNav(item.id)}
+                          <Link
+                            href={SECTION_TO_PATH[item.id]}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              handleSelectNav(item.id);
+                            }}
                             aria-current={active ? "page" : undefined}
                             className={cn(
-                              "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all",
+                              "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all",
                               active
                                 ? "bg-[#3b82f6] text-white shadow-[0_6px_18px_rgba(59,130,246,0.4)]"
                                 : "text-slate-300 hover:bg-white/8 hover:text-white"
                             )}
                           >
-                            <span aria-hidden="true" className="text-base">
-                              {item.emoji}
+                            <span className="flex items-center gap-3">
+                              <Icon className="h-4 w-4 shrink-0" />
+                              <span>{item.label}</span>
                             </span>
-                            <span>{item.label}</span>
-                          </button>
+                            {item.recruiterOnly && !isRecruiter ? (
+                              <span className="rounded border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-400">
+                                Role Gate
+                              </span>
+                            ) : null}
+                          </Link>
                         </li>
                       );
                     })}
@@ -313,17 +356,9 @@ export function SidebarShell({
               ))}
             </div>
 
-            {/* System Status & Sign Out Footer */}
             <div className="border-t border-white/10 p-4 text-xs">
-              <div className="mb-3 flex items-center justify-between rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2">
-                <span className="flex items-center gap-2 font-semibold text-emerald-300">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                  All Systems Normal
-                </span>
-                <span className="text-slate-400">v2.0 (Stable)</span>
-              </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">© 2026 SkillGapAI Inc.</span>
+                <span className="text-slate-500">© 2026 SkillGapAI</span>
                 <button
                   type="button"
                   onClick={onLogout}
@@ -338,7 +373,6 @@ export function SidebarShell({
         </div>
       </dialog>
 
-      {/* Main Page Viewport */}
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
     </div>
   );

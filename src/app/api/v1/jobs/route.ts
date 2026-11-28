@@ -150,7 +150,7 @@ export async function POST(req: NextRequest) {
           title: `Ready to Apply: ${result.title} (${result.compatibilityScore}%)`,
           message: `Your profile is a strong match for ${result.title} at ${result.company}. Review matched strengths and submit your application!`,
           severity: "SUCCESS",
-          actionUrl: "/?section=jd-analyzer",
+          actionUrl: "/jd-analyzer",
           actionLabel: "View Match Report",
         },
       });
@@ -166,7 +166,7 @@ export async function POST(req: NextRequest) {
           title: `New Job Skill Gaps Detected (${result.company})`,
           message: `"${result.title}" requires ${topMissingNames} (${result.compatibilityScore}% current fit). Close these gaps before applying.`,
           severity: "WARNING",
-          actionUrl: "/?section=jd-analyzer",
+          actionUrl: "/jd-analyzer",
           actionLabel: "See Action Plan",
         },
       });

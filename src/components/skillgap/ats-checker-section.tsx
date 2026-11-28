@@ -17,6 +17,13 @@ import {
   FileText,
   Printer,
   Upload,
+  Target,
+  FileEdit,
+  BarChart3,
+  Zap,
+  TrendingUp,
+  XCircle,
+  Plus,
 } from "lucide-react";
 import { AtsAuditResult, DashboardPayload, DashboardSectionId } from "@/types/dashboard";
 import { Button } from "@/components/ui/button";
@@ -68,8 +75,8 @@ Software Engineering Intern — NovaStack Labs (2025 – 2026)
 - Implemented JWT authentication, RBAC authorization, and PostgreSQL query indexing.
 
 PROJECTS
-SkillGapAI Autonomous Career Platform
-- Architected an AI-powered skill gap and ATS analysis platform using Next.js, TypeScript, Prisma, PostgreSQL, and Google Gemini.
+SkillGapAI Career Readiness Platform
+- Architected a full-stack skill gap and ATS analysis platform using Next.js, TypeScript, Prisma, and PostgreSQL.
 
 EDUCATION
 B.Tech in Computer Science & Engineering — National Institute of Technology (2026)
@@ -123,7 +130,7 @@ ${skillList}`;
         }
       }
     } catch {
-      setError("Network error while running ATS Intelligence scan.");
+      setError("Network error while running ATS scan.");
     } finally {
       setLoading(false);
     }
@@ -156,19 +163,21 @@ ${skillList}`;
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-xs font-extrabold uppercase tracking-widest text-emerald-300">
-              🎯 ATS Intelligence Engine
+              <Target className="h-3.5 w-3.5" />
+              <span>ATS Parser Audit</span>
             </span>
             <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">
-              ATS Score Checker &amp; Parser Audit
+              ATS Score Checker
             </h1>
             <p className="max-w-2xl text-sm text-slate-300">
-              Simulate enterprise Applicant Tracking Systems (Greenhouse, Lever, Workday). Audit
-              PDF layering, section architecture, power-verb density, and exact JD keyword coverage.
+              Check how standard applicant tracking systems parse your resume headings, contact
+              details, action verbs, and target job keywords.
             </p>
           </div>
           <div className="no-print flex flex-wrap gap-2.5">
             <Button variant="outline" onClick={() => onNavigate("resume-builder")}>
-              📝 Open AI Resume Builder
+              <FileEdit className="h-4 w-4" />
+              <span>Open Resume Builder</span>
             </Button>
             {sharedAudit ? (
               <Button variant="emerald" onClick={() => window.print()}>
@@ -183,26 +192,28 @@ ${skillList}`;
       {/* Upload / Paste Input Card */}
       <div className="no-print grid gap-6 lg:grid-cols-2">
         <div className="space-y-4 rounded-2xl border border-white/10 bg-[#0f172a]/85 p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-extrabold text-white">1. Candidate Resume Source</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-extrabold text-white">1. Candidate Resume</h2>
             <div className="flex gap-1 rounded-lg bg-slate-950 p-1 text-xs">
               <button
                 type="button"
                 onClick={() => setInputMode("upload")}
-                className={`rounded-md px-3 py-1 font-bold ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 font-bold ${
                   inputMode === "upload" ? "bg-emerald-600 text-white" : "text-slate-400"
                 }`}
               >
-                📂 Upload PDF/DOCX
+                <Upload className="h-3.5 w-3.5" />
+                <span>Upload PDF/DOCX</span>
               </button>
               <button
                 type="button"
                 onClick={() => setInputMode("paste")}
-                className={`rounded-md px-3 py-1 font-bold ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 font-bold ${
                   inputMode === "paste" ? "bg-emerald-600 text-white" : "text-slate-400"
                 }`}
               >
-                ✍️ Paste Resume
+                <FileText className="h-3.5 w-3.5" />
+                <span>Paste Resume</span>
               </button>
             </div>
           </div>
@@ -211,10 +222,10 @@ ${skillList}`;
             <label className="flex min-h-[210px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-emerald-500/40 bg-emerald-500/5 p-6 text-center transition-colors hover:bg-emerald-500/10">
               <Upload className="h-9 w-9 text-emerald-400" />
               <span className="mt-3 text-sm font-bold text-white">
-                {selectedFile ? selectedFile.name : "Click to select PDF, DOCX, or TXT Resume"}
+                {selectedFile ? selectedFile.name : "Select PDF, DOCX, or TXT Resume"}
               </span>
               <span className="mt-1 text-xs text-slate-400">
-                Automatic binary text layer &amp; contact metadata extraction
+                Extracts text layers and contact fields automatically
               </span>
               <input
                 type="file"
@@ -286,14 +297,14 @@ ${skillList}`;
           disabled={loading}
           onClick={() => void runAtsAudit()}
         >
-          {loading ? "🔍 Running Deep ATS & Gemini Recruiter Audit..." : "🎯 Check ATS Score Now"}
+          <Target className="h-4 w-4" />
+          <span>{loading ? "Running ATS Audit..." : "Check ATS Score Now"}</span>
         </Button>
       </div>
 
       {/* Results Dashboard */}
       {sharedAudit ? (
         <div className="space-y-6">
-          {/* Candidate Metadata Bar */}
           <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-[#0f172a]/90 p-4 text-xs sm:grid-cols-5">
             <div className="rounded-xl bg-slate-950/70 p-3">
               <div className="text-slate-400">Candidate</div>
@@ -301,14 +312,22 @@ ${skillList}`;
             </div>
             <div className="rounded-xl bg-slate-950/70 p-3">
               <div className="text-slate-400">Email Parsed</div>
-              <div className="mt-1 truncate font-bold text-emerald-400">
-                {sharedAudit.emailDetected || "Missing ⚠️"}
+              <div
+                className={`mt-1 truncate font-bold ${
+                  sharedAudit.emailDetected ? "text-emerald-400" : "text-amber-400"
+                }`}
+              >
+                {sharedAudit.emailDetected || "Missing"}
               </div>
             </div>
             <div className="rounded-xl bg-slate-950/70 p-3">
               <div className="text-slate-400">Phone Parsed</div>
-              <div className="mt-1 truncate font-bold text-blue-300">
-                {sharedAudit.phoneDetected || "Missing ⚠️"}
+              <div
+                className={`mt-1 truncate font-bold ${
+                  sharedAudit.phoneDetected ? "text-blue-300" : "text-amber-400"
+                }`}
+              >
+                {sharedAudit.phoneDetected || "Missing"}
               </div>
             </div>
             <div className="rounded-xl bg-slate-950/70 p-3">
@@ -316,9 +335,9 @@ ${skillList}`;
               <div className="mt-1 font-bold text-white">{sharedAudit.wordCount} words</div>
             </div>
             <div className="rounded-xl bg-slate-950/70 p-3">
-              <div className="text-slate-400">Scan Time</div>
+              <div className="text-slate-400">Read Time</div>
               <div className="mt-1 font-bold text-purple-300">
-                ~{sharedAudit.readTimeMinutes} min read
+                ~{sharedAudit.readTimeMinutes} min
               </div>
             </div>
           </div>
@@ -335,10 +354,10 @@ ${skillList}`;
               </div>
               <p className="mt-2 text-xs text-slate-400">
                 {sharedAudit.atsScore >= 80
-                  ? "Enterprise ATS Ready — High shortlist probability"
+                  ? "Strong ATS compatibility and keyword coverage"
                   : sharedAudit.atsScore >= 60
-                  ? "Competitive Baseline — Add missing JD keywords to cross 80+"
-                  : "High Filter Risk — Address missing sections & JD keywords"}
+                  ? "Solid baseline — add missing JD keywords to reach 80+"
+                  : "Needs revision — address missing headings and target keywords"}
               </p>
 
               <div className="mt-5 grid w-full grid-cols-2 gap-3 text-left text-xs">
@@ -397,27 +416,35 @@ ${skillList}`;
           >
             {(
               [
-                { id: "deep-dive", label: "📊 Deep Dive" },
-                { id: "text-analysis", label: "📝 Text Analysis" },
-                { id: "job-match", label: "🎯 Job Match" },
-                { id: "issues", label: `⚠️ Issues (${sharedAudit.issues.length})` },
-              ] as Array<{ id: AtsTabId; label: string }>
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`rounded-lg px-4 py-2 text-xs font-bold transition-colors ${
-                  activeTab === tab.id
-                    ? "bg-[#3b82f6] text-white"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+                { id: "deep-dive", label: "Deep Dive", icon: BarChart3 },
+                { id: "text-analysis", label: "Text Analysis", icon: FileText },
+                { id: "job-match", label: "Job Match", icon: Target },
+                {
+                  id: "issues",
+                  label: `Action Items (${sharedAudit.issues.length})`,
+                  icon: AlertTriangle,
+                },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-colors ${
+                    activeTab === tab.id
+                      ? "bg-[#3b82f6] text-white"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {activeTab === "deep-dive" ? (
@@ -461,7 +488,19 @@ ${skillList}`;
                       }`}
                     >
                       <span>{sec}</span>
-                      <span>{ok ? "✓ Parsed" : "✕ Missing"}</span>
+                      <span className="inline-flex items-center gap-1">
+                        {ok ? (
+                          <>
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>Parsed</span>
+                          </>
+                        ) : (
+                          <>
+                            <XCircle className="h-3.5 w-3.5" />
+                            <span>Missing</span>
+                          </>
+                        )}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -472,9 +511,12 @@ ${skillList}`;
           {activeTab === "text-analysis" ? (
             <div role="tabpanel" className="grid gap-6 md:grid-cols-3">
               <div className="space-y-3 rounded-2xl border border-white/10 bg-[#0f172a]/85 p-6">
-                <h3 className="text-sm font-bold text-white">
-                  ⚡ Power Verbs ({sharedAudit.powerVerbsUsed.length})
-                </h3>
+                <div className="flex items-center gap-1.5">
+                  <Zap className="h-4 w-4 text-emerald-400" />
+                  <h3 className="text-sm font-bold text-white">
+                    Power Verbs ({sharedAudit.powerVerbsUsed.length})
+                  </h3>
+                </div>
                 <p className="text-xs text-slate-400">
                   Avg sentence length: <strong>{sharedAudit.avgSentenceWords} words</strong>
                 </p>
@@ -494,9 +536,12 @@ ${skillList}`;
               </div>
 
               <div className="space-y-3 rounded-2xl border border-white/10 bg-[#0f172a]/85 p-6">
-                <h3 className="text-sm font-bold text-white">
-                  📈 Quantified Metrics ({sharedAudit.quantifiedMetrics.length})
-                </h3>
+                <div className="flex items-center gap-1.5">
+                  <TrendingUp className="h-4 w-4 text-blue-400" />
+                  <h3 className="text-sm font-bold text-white">
+                    Quantified Metrics ({sharedAudit.quantifiedMetrics.length})
+                  </h3>
+                </div>
                 <p className="text-xs text-slate-400">
                   Measurable outcomes (%, latency, scale, users)
                 </p>
@@ -516,10 +561,11 @@ ${skillList}`;
               </div>
 
               <div className="space-y-3 rounded-2xl border border-white/10 bg-[#0f172a]/85 p-6">
-                <h3 className="text-sm font-bold text-white">🧹 Buzzword &amp; Cliché Audit</h3>
+                <h3 className="text-sm font-bold text-white">Buzzword &amp; Cliché Check</h3>
                 {sharedAudit.clichesDetected.length === 0 ? (
-                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300">
-                    ✓ Zero weak clichés detected! Clean, evidence-driven phrasing.
+                  <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <span>No vague clichés detected.</span>
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
@@ -538,16 +584,17 @@ ${skillList}`;
             <div role="tabpanel" className="grid gap-6 md:grid-cols-2">
               <div className="space-y-3 rounded-2xl border border-emerald-500/25 bg-[#0f172a]/85 p-6">
                 <h3 className="text-base font-bold text-emerald-300">
-                  ✓ Matched JD Keywords ({sharedAudit.matchedKeywords.length})
+                  Matched JD Keywords ({sharedAudit.matchedKeywords.length})
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {sharedAudit.matchedKeywords.length > 0 ? (
                     sharedAudit.matchedKeywords.map((k) => (
                       <span
                         key={k.slug}
-                        className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-200"
+                        className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-200"
                       >
-                        ✓ {k.name}
+                        <CheckCircle2 className="h-3 w-3" />
+                        <span>{k.name}</span>
                       </span>
                     ))
                   ) : (
@@ -560,21 +607,22 @@ ${skillList}`;
 
               <div className="space-y-3 rounded-2xl border border-rose-500/25 bg-[#0f172a]/85 p-6">
                 <h3 className="text-base font-bold text-rose-300">
-                  ✕ Missing Target JD Keywords ({sharedAudit.missingKeywords.length})
+                  Missing Target JD Keywords ({sharedAudit.missingKeywords.length})
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {sharedAudit.missingKeywords.length > 0 ? (
                     sharedAudit.missingKeywords.map((k) => (
                       <span
                         key={k.slug}
-                        className="rounded-full border border-rose-500/35 bg-rose-500/15 px-3 py-1 text-xs font-bold text-rose-200"
+                        className="inline-flex items-center gap-1 rounded-full border border-rose-500/35 bg-rose-500/15 px-3 py-1 text-xs font-bold text-rose-200"
                       >
-                        + Add {k.name}
+                        <Plus className="h-3 w-3" />
+                        <span>Add {k.name}</span>
                       </span>
                     ))
                   ) : (
                     <span className="text-xs text-emerald-300">
-                      100% of detected target JD keywords are present in your resume!
+                      All detected target JD keywords are present in your resume.
                     </span>
                   )}
                 </div>
@@ -588,7 +636,7 @@ ${skillList}`;
                 <div className="rounded-2xl border border-blue-500/35 bg-blue-950/30 p-5">
                   <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-blue-300">
                     <Sparkles className="h-4 w-4" />
-                    <span>Gemini Recruiter Executive Tip</span>
+                    <span>Recruiter Review Tip</span>
                   </div>
                   <p className="mt-2 text-sm leading-relaxed text-slate-200">
                     {sharedAudit.aiExecutiveTip}
@@ -602,9 +650,7 @@ ${skillList}`;
                     Priority Action Items ({sharedAudit.issues.length})
                   </h3>
                   {sharedAudit.issues.length === 0 ? (
-                    <p className="text-xs text-emerald-300">
-                      Zero critical ATS blockers found!
-                    </p>
+                    <p className="text-xs text-emerald-300">No critical ATS issues found.</p>
                   ) : (
                     <ul className="space-y-2.5 text-xs text-slate-200">
                       {sharedAudit.issues.map((iss, i) => (
@@ -622,7 +668,7 @@ ${skillList}`;
 
                 <div className="space-y-3 rounded-2xl border border-white/10 bg-[#0f172a]/85 p-6">
                   <h3 className="text-base font-bold text-emerald-300">
-                    Passed ATS Checks ({sharedAudit.passedChecks.length})
+                    Passed Checks ({sharedAudit.passedChecks.length})
                   </h3>
                   <ul className="space-y-2 text-xs text-slate-200">
                     {sharedAudit.passedChecks.map((chk, i) => (

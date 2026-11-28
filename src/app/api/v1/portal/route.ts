@@ -209,9 +209,21 @@ function writePortalStore(store: PortalStore) {
   fs.writeFileSync(getStorePath(), JSON.stringify(store, null, 2), "utf-8");
 }
 
+async function resolveIsRecruiter(userId?: string): Promise<boolean> {
+  if (!userId) return false;
+  const prisma = await getDb();
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true },
+  });
+  return user?.role === "RECRUITER" || user?.role === "ADMIN";
+}
+
 export async function GET(req: NextRequest) {
   const session = await getSessionFromRequest(req);
   const store = readPortalStore();
+  const isRecruiter = await resolveIsRecruiter(session?.userId);
+
   const myApplications = session
     ? store.applications.filter(
         (a) => a.userId === session.userId || a.email.toLowerCase() === session.email.toLowerCase()
@@ -220,9 +232,11 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     requisitions: store.requisitions,
-    applications: store.applications,
+    // Enforce strict Recruiter RBAC: only Recruiter/Admin accounts receive all candidates' applications
+    applications: isRecruiter ? store.applications : [],
     myApplications,
-    hrSettings: store.hrSettings,
+    hrSettings: isRecruiter ? store.hrSettings : null,
+    canAccessHr: isRecruiter,
     feedbackCount: store.feedback.length,
   });
 }
@@ -293,9 +307,9 @@ export async function POST(req: NextRequest) {
           userId: session.userId,
           type: "READINESS_ALERT",
           title: `Application Sent: ${reqItem.title} at ${reqItem.company}`,
-          message: `AI Auto-Screener routed your profile (${fitScore}% fit) to stage: ${initialStage}.`,
+          message: `Your profile (${fitScore}% fit) was routed to stage: ${initialStage}.`,
           severity: "SUCCESS",
-          actionUrl: "/?section=student-hub",
+          actionUrl: "/student-hub",
           actionLabel: "Track Application",
         },
       });
@@ -303,48 +317,63 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ application: newApp }, { status: 201 });
     }
 
-    // 2. HR Command Center: Update Candidate Stage / HR Evaluation
-    if (body.action === "updateCandidate") {
-      const idx = store.applications.findIndex((a) => a.id === body.applicationId);
-      if (idx === -1) {
-        return NextResponse.json({ error: "Candidate not found" }, { status: 404 });
+    // Recruiter-Only Actions: Verify RBAC permission server-side
+    if (
+      body.action === "updateCandidate" ||
+      body.action === "createRequisition" ||
+      body.action === "updateHrSettings"
+    ) {
+      if (!session) {
+        return NextResponse.json({ error: "Authentication required" }, { status: 401 });
       }
-      if (body.stage) store.applications[idx].stage = body.stage;
-      if (body.hrEvalScore !== undefined) {
-        store.applications[idx].hrEvalScore = Number(body.hrEvalScore);
+      const isRecruiter = await resolveIsRecruiter(session.userId);
+      if (!isRecruiter) {
+        return NextResponse.json(
+          { error: "Recruiter workspace role required for HR actions." },
+          { status: 403 }
+        );
       }
-      writePortalStore(store);
-      return NextResponse.json({ application: store.applications[idx] });
-    }
 
-    // 3. HR Command Center: Create & Publish New Requisition
-    if (body.action === "createRequisition") {
-      const newReq: JobRequisitionItem = {
-        id: `req-${Date.now().toString(36)}`,
-        title: String(body.title || "Software Engineer").trim(),
-        company: String(body.company || "SkillGapAI Enterprise Partner").trim(),
-        department: String(body.department || "Engineering").trim(),
-        location: String(body.location || "Remote / Hybrid").trim(),
-        salaryRange: String(body.salaryRange || "$105k – $150k").trim(),
-        minScore: Number(body.minScore || 65),
-        requiredSkills: Array.isArray(body.requiredSkills)
-          ? body.requiredSkills.map(String)
-          : String(body.requiredSkills || "TypeScript, React, SQL")
-              .split(",")
-              .map((s) => s.trim())
-              .filter(Boolean),
-        postedAt: new Date().toISOString().slice(0, 10),
-      };
-      store.requisitions.unshift(newReq);
-      writePortalStore(store);
-      return NextResponse.json({ requisition: newReq }, { status: 201 });
-    }
+      if (body.action === "updateCandidate") {
+        const idx = store.applications.findIndex((a) => a.id === body.applicationId);
+        if (idx === -1) {
+          return NextResponse.json({ error: "Candidate not found" }, { status: 404 });
+        }
+        if (body.stage) store.applications[idx].stage = body.stage;
+        if (body.hrEvalScore !== undefined) {
+          store.applications[idx].hrEvalScore = Number(body.hrEvalScore);
+        }
+        writePortalStore(store);
+        return NextResponse.json({ application: store.applications[idx] });
+      }
 
-    // 4. HR Command Center Settings
-    if (body.action === "updateHrSettings") {
-      store.hrSettings = { ...store.hrSettings, ...(body.hrSettings || {}) };
-      writePortalStore(store);
-      return NextResponse.json({ hrSettings: store.hrSettings });
+      if (body.action === "createRequisition") {
+        const newReq: JobRequisitionItem = {
+          id: `req-${Date.now().toString(36)}`,
+          title: String(body.title || "Software Engineer").trim(),
+          company: String(body.company || "SkillGapAI Partner").trim(),
+          department: String(body.department || "Engineering").trim(),
+          location: String(body.location || "Remote / Hybrid").trim(),
+          salaryRange: String(body.salaryRange || "$105k – $150k").trim(),
+          minScore: Number(body.minScore || 65),
+          requiredSkills: Array.isArray(body.requiredSkills)
+            ? body.requiredSkills.map(String)
+            : String(body.requiredSkills || "TypeScript, React, SQL")
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean),
+          postedAt: new Date().toISOString().slice(0, 10),
+        };
+        store.requisitions.unshift(newReq);
+        writePortalStore(store);
+        return NextResponse.json({ requisition: newReq }, { status: 201 });
+      }
+
+      if (body.action === "updateHrSettings") {
+        store.hrSettings = { ...store.hrSettings, ...(body.hrSettings || {}) };
+        writePortalStore(store);
+        return NextResponse.json({ hrSettings: store.hrSettings });
+      }
     }
 
     // 5. Feedback Submission
@@ -364,7 +393,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, entry }, { status: 201 });
     }
 
-    // 6. Contact Node Submission
+    // 6. Contact Submission
     if (body.action === "contact") {
       const entry = {
         id: `ct-${Date.now().toString(36)}`,

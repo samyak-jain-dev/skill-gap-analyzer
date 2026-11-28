@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Bell, CheckCheck, ArrowRight } from "lucide-react";
 import { DashboardPayload, DashboardSectionId, NotificationDTO } from "@/types/dashboard";
+import { resolveSectionFromActionUrl } from "@/lib/routes";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,9 +36,9 @@ export function NotificationsSection({
     if (!n.isRead) {
       await markRead(n.id);
     }
-    if (n.actionUrl?.includes("section=")) {
-      const sec = n.actionUrl.split("section=")[1] as DashboardSectionId;
-      if (sec) onNavigate(sec);
+    const sec = resolveSectionFromActionUrl(n.actionUrl);
+    if (sec) {
+      onNavigate(sec);
     }
   };
 
@@ -53,11 +54,11 @@ export function NotificationsSection({
           <div>
             <CardTitle className="flex items-center gap-2">
               <Bell className="h-4 w-4 text-primary" />
-              <span>Automation 6: Career Readiness & Trend Alerts</span>
+              <span>Readiness &amp; Progress Notifications</span>
             </CardTitle>
             <CardDescription>
-              Proactive alerts when readiness crosses milestones, new job skills emerge, or weekly
-              reports complete
+              Updates when your readiness crosses milestones, resumes sync, or weekly summaries
+              complete
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">

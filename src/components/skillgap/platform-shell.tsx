@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { AtsAuditResult, DashboardPayload, DashboardSectionId } from "@/types/dashboard";
+import { resolveSectionFromUrl, SECTION_TO_PATH } from "@/lib/routes";
 import { AuthLanding } from "@/components/auth/auth-landing";
 import { SidebarShell } from "@/components/dashboard/sidebar-shell";
 import { SkillGapHomeGateway } from "@/components/skillgap/home-gateway";
@@ -25,34 +27,17 @@ import { NotificationsSection } from "@/components/dashboard/notifications-secti
 import { ProfileSettingsSection } from "@/components/dashboard/profile-settings-section";
 import { AssessmentModal } from "@/components/dashboard/assessment-modal";
 
-const VALID_SECTIONS = new Set<DashboardSectionId>([
-  "home",
-  "m1",
-  "m2",
-  "m3",
-  "m4",
-  "ats",
-  "resume-builder",
-  "student-hub",
-  "hr-portal",
-  "feedback",
-  "contact",
-  "overview",
-  "skills",
-  "gap-analysis",
-  "recommendations",
-  "roadmap",
-  "assistant",
-  "jd-analyzer",
-  "progress",
-  "notifications",
-  "settings",
-]);
+interface SkillGapPlatformShellProps {
+  initialSection: DashboardSectionId;
+}
 
-export default function SkillGapAiPlatform() {
+export function SkillGapPlatformShell({ initialSection }: SkillGapPlatformShellProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+
   const [data, setData] = React.useState<DashboardPayload | null>(null);
   const [loading, setLoading] = React.useState(true);
-  const [activeSection, setActiveSection] = React.useState<DashboardSectionId>("home");
+  const [activeSection, setActiveSection] = React.useState<DashboardSectionId>(initialSection);
   const [quizSkillId, setQuizSkillId] = React.useState<string | null>(null);
   const [sharedAudit, setSharedAudit] = React.useState<AtsAuditResult | null>(null);
 
@@ -68,26 +53,50 @@ export default function SkillGapAiPlatform() {
     }
   }, []);
 
+  // Sync active section with clean Next.js route changes (and migrate legacy ?section= / hashes)
   React.useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
-      const sec = params.get("section") as DashboardSectionId | null;
-      if (sec && VALID_SECTIONS.has(sec)) {
-        setActiveSection(sec);
+      const legacySection = params.get("section");
+      const resolved = resolveSectionFromUrl(pathname || "/", legacySection);
+      if (resolved) {
+        setActiveSection(resolved);
+        const cleanPath = SECTION_TO_PATH[resolved];
+        if (legacySection) {
+          window.history.replaceState(null, "", cleanPath);
+          router.replace(cleanPath);
+        }
       }
     }
+  }, [pathname, router]);
+
+  React.useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
 
-  const handleNavigate = React.useCallback((section: DashboardSectionId) => {
-    setActiveSection(section);
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      url.searchParams.set("section", section);
-      window.history.replaceState({}, "", url.toString());
-      window.scrollTo({ top: 0, behavior: "smooth" });
+  // Clear #career-account-gateway (or any landing hash) once authenticated
+  React.useEffect(() => {
+    if (data?.authenticated && typeof window !== "undefined" && window.location.hash) {
+      const cleanUrl = window.location.pathname + window.location.search;
+      window.history.replaceState(null, "", cleanUrl);
     }
-  }, []);
+  }, [data?.authenticated]);
+
+  const handleNavigate = React.useCallback(
+    (section: DashboardSectionId) => {
+      const targetPath = SECTION_TO_PATH[section] || "/";
+      setActiveSection(section);
+      if (typeof window !== "undefined") {
+        // Explicitly strip any URL hash such as #career-account-gateway
+        if (window.location.pathname === targetPath && window.location.hash) {
+          window.history.replaceState(null, "", targetPath);
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      router.push(targetPath);
+    },
+    [router]
+  );
 
   const handleTargetRoleChange = async (roleId: string) => {
     await fetch("/api/v1/profile", {
@@ -105,6 +114,10 @@ export default function SkillGapAiPlatform() {
       body: JSON.stringify({ action: "logout" }),
     });
     setActiveSection("home");
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", "/");
+    }
+    router.replace("/");
     await loadDashboard();
   };
 
@@ -113,9 +126,7 @@ export default function SkillGapAiPlatform() {
       <div className="flex min-h-screen items-center justify-center bg-[#020617] text-slate-100">
         <div className="space-y-3 text-center">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#3b82f6] border-t-transparent" />
-          <p className="text-sm font-semibold text-slate-400">
-            Initializing SkillGapAI &amp; PostgreSQL Intelligence Engine...
-          </p>
+          <p className="text-sm font-semibold text-slate-400">Loading your workspace...</p>
         </div>
       </div>
     );
@@ -125,10 +136,13 @@ export default function SkillGapAiPlatform() {
     return (
       <AuthLanding
         roles={data.roles || []}
-        onAuthenticated={(initialSection) => {
-          if (initialSection) {
-            handleNavigate(initialSection);
+        onAuthenticated={(targetSection = "home") => {
+          const targetPath = SECTION_TO_PATH[targetSection] || "/";
+          setActiveSection(targetSection);
+          if (typeof window !== "undefined") {
+            window.history.replaceState(null, "", targetPath);
           }
+          router.replace(targetPath);
           setLoading(true);
           void loadDashboard();
         }}
@@ -189,7 +203,13 @@ export default function SkillGapAiPlatform() {
           />
         ) : null}
 
-        {activeSection === "hr-portal" ? <HrCommandCenterSection /> : null}
+        {activeSection === "hr-portal" ? (
+          <HrCommandCenterSection
+            data={data}
+            onRefresh={loadDashboard}
+            onNavigate={handleNavigate}
+          />
+        ) : null}
 
         {activeSection === "feedback" ? <FeedbackSection data={data} /> : null}
 

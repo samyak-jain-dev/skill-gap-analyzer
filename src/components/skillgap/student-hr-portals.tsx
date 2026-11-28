@@ -19,6 +19,16 @@ import {
   Settings,
   Users,
   Sparkles,
+  GraduationCap,
+  FileEdit,
+  Wrench,
+  Map,
+  FolderOpen,
+  X,
+  ArrowRight,
+  Lock,
+  BarChart3,
+  TrendingUp,
 } from "lucide-react";
 import { DashboardPayload, DashboardSectionId } from "@/types/dashboard";
 import { Button } from "@/components/ui/button";
@@ -69,6 +79,7 @@ interface PortalApiPayload {
   applications: CandidateApp[];
   myApplications: CandidateApp[];
   hrSettings: HrSettingsState;
+  canAccessHr?: boolean;
 }
 
 const STAGES: StageName[] = ["Pending", "Screening", "Interview", "Accepted", "Rejected"];
@@ -118,7 +129,7 @@ export function StudentWorkstationSection({
         setToastMsg(
           json.alreadyApplied
             ? "You already applied to this role — tracking in My Applications."
-            : `🚀 Application submitted! Routed to ${json.application.stage} stage.`
+            : `Application submitted and routed to ${json.application.stage} stage.`
         );
         await loadPortal();
         await onRefresh();
@@ -136,7 +147,7 @@ export function StudentWorkstationSection({
       fd.append("file", file);
       const res = await fetch("/api/v1/resumes", { method: "POST", body: fd });
       if (res.ok) {
-        setToastMsg(`🧬 Resume "${file.name}" parsed & synced with your profile!`);
+        setToastMsg(`Resume "${file.name}" parsed and synced with your profile.`);
         await onRefresh();
       }
     } finally {
@@ -152,19 +163,19 @@ export function StudentWorkstationSection({
 
   return (
     <div className="space-y-8 pb-10">
-      {/* Header Banner */}
       <div className="rounded-3xl border border-blue-500/30 bg-gradient-to-r from-[#1e3a8a] via-[#0f172a] to-[#020617] p-8 text-white shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="rounded-full border border-blue-400/35 bg-blue-500/15 px-3 py-1 text-xs font-extrabold uppercase tracking-widest text-blue-200">
-              🎓 Candidate Command Hub
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/35 bg-blue-500/15 px-3 py-1 text-xs font-extrabold uppercase tracking-widest text-blue-200">
+              <GraduationCap className="h-3.5 w-3.5" />
+              <span>Candidate Workspace</span>
             </span>
             <h1 className="mt-2 text-3xl font-black sm:text-4xl">
-              Welcome, {data.user?.fullName || "Future Pro"}
+              Welcome, {data.user?.fullName || "Candidate"}
             </h1>
             <p className="mt-1 text-sm text-blue-100/85">
-              Complete your 4-Milestone Readiness Missions, evolve your ATS resume, erase skill
-              gaps, and apply directly to partner requisitions.
+              Track your 4-stage readiness milestones, manage resume drafts, verify priority skills,
+              and apply to open roles.
             </p>
           </div>
           <div className="flex gap-3">
@@ -185,21 +196,35 @@ export function StudentWorkstationSection({
         <div className="mt-6 grid gap-3 sm:grid-cols-4">
           {(
             [
-              { id: "m1", title: "Mission 1: Ingestion", done: data.resumes.length > 0 },
-              { id: "m2", title: "Mission 2: Extraction", done: data.userSkills.length > 0 },
-              { id: "m3", title: "Mission 3: Gap Matrix", done: Boolean(data.latestReport) },
-              { id: "m4", title: "Mission 4: Exec Dossier", done: readiness >= 70 },
+              { id: "m1", title: "Step 1: Ingestion", done: data.resumes.length > 0 },
+              { id: "m2", title: "Step 2: Extraction", done: data.userSkills.length > 0 },
+              { id: "m3", title: "Step 3: Gap Matrix", done: Boolean(data.latestReport) },
+              { id: "m4", title: "Step 4: Summary Report", done: readiness >= 70 },
             ] as Array<{ id: DashboardSectionId; title: string; done: boolean }>
           ).map((m) => (
             <button
               key={m.id}
               type="button"
               onClick={() => onNavigate(m.id)}
-              className="flex items-center justify-between rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-left text-xs font-bold hover:border-blue-400 hover:bg-white/10"
+              className="flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-left text-xs font-bold hover:border-blue-400 hover:bg-white/10"
             >
               <span>{m.title}</span>
-              <span className={m.done ? "text-emerald-400" : "text-amber-300"}>
-                {m.done ? "✓ Ready" : "Launch →"}
+              <span
+                className={`inline-flex items-center gap-1 ${
+                  m.done ? "text-emerald-400" : "text-amber-300"
+                }`}
+              >
+                {m.done ? (
+                  <>
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>Ready</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Open</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </>
+                )}
               </span>
             </button>
           ))}
@@ -209,24 +234,29 @@ export function StudentWorkstationSection({
       {toastMsg ? (
         <div className="flex items-center justify-between rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-4 py-3 text-xs font-bold text-emerald-200">
           <span>{toastMsg}</span>
-          <button type="button" onClick={() => setToastMsg(null)}>
-            ✕
+          <button
+            type="button"
+            aria-label="Dismiss notification"
+            onClick={() => setToastMsg(null)}
+          >
+            <X className="h-4 w-4" />
           </button>
         </div>
       ) : null}
 
-      {/* Resume Evolution + Skill Gap Eraser */}
+      {/* Resume Versions + Skill Gap Eraser */}
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4 rounded-2xl border border-white/10 bg-[#0f172a]/85 p-6">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-extrabold text-white">🧬 Resume Evolution</h2>
+              <h2 className="text-lg font-extrabold text-white">Resume Versions</h2>
               <p className="text-xs text-slate-400">
-                Upload updated PDF/DOCX drafts or craft a new version in AI Resume Builder
+                Upload updated PDF/DOCX drafts or create a tailored version in the Resume Builder
               </p>
             </div>
             <Button size="sm" variant="outline" onClick={() => onNavigate("resume-builder")}>
-              📝 AI Builder
+              <FileEdit className="h-3.5 w-3.5" />
+              <span>Resume Builder</span>
             </Button>
           </div>
 
@@ -270,15 +300,19 @@ export function StudentWorkstationSection({
         </div>
 
         <div className="space-y-4 rounded-2xl border border-white/10 bg-[#0f172a]/85 p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-extrabold text-white">🛠️ Skill Gap Eraser</h2>
-              <p className="text-xs text-slate-400">
-                Verify priority gaps with AI quizzes to immediately boost your recruiter fit score
-              </p>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-start gap-2">
+              <Wrench className="mt-1 h-4 w-4 shrink-0 text-blue-400" />
+              <div>
+                <h2 className="text-lg font-extrabold text-white">Priority Skill Verification</h2>
+                <p className="text-xs text-slate-400">
+                  Take short verification quizzes to lift self-reported caps on your key gaps
+                </p>
+              </div>
             </div>
             <Button size="sm" variant="outline" onClick={() => onNavigate("roadmap")}>
-              🗺️ Full Roadmap
+              <Map className="h-3.5 w-3.5" />
+              <span>Roadmap</span>
             </Button>
           </div>
 
@@ -308,29 +342,31 @@ export function StudentWorkstationSection({
       <div className="space-y-5 rounded-2xl border border-white/10 bg-[#0f172a]/85 p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-extrabold text-white">🚀 Smart Job Board</h2>
+            <h2 className="text-xl font-extrabold text-white">Smart Job Board</h2>
             <p className="text-xs text-slate-400">
-              Live requisitions synced directly with the Enterprise Recruiter HR Command Center
+              Open roles connected directly to hiring teams on SkillGapAI
             </p>
           </div>
           <div className="flex gap-1.5 rounded-xl bg-slate-950 p-1 text-xs">
             <button
               type="button"
               onClick={() => setJobBoardTab("listings")}
-              className={`rounded-lg px-3.5 py-1.5 font-bold ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-bold ${
                 jobBoardTab === "listings" ? "bg-[#3b82f6] text-white" : "text-slate-400"
               }`}
             >
-              Active Listings ({portal?.requisitions.length ?? 0})
+              <Briefcase className="h-3.5 w-3.5" />
+              <span>Active Listings ({portal?.requisitions.length ?? 0})</span>
             </button>
             <button
               type="button"
               onClick={() => setJobBoardTab("applications")}
-              className={`rounded-lg px-3.5 py-1.5 font-bold ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-bold ${
                 jobBoardTab === "applications" ? "bg-[#3b82f6] text-white" : "text-slate-400"
               }`}
             >
-              📂 My Applications ({portal?.myApplications.length ?? 0})
+              <FolderOpen className="h-3.5 w-3.5" />
+              <span>My Applications ({portal?.myApplications.length ?? 0})</span>
             </button>
           </div>
         </div>
@@ -380,11 +416,19 @@ export function StudentWorkstationSection({
                       disabled={applyingId === req.id}
                       onClick={() => void handleApply(req.id)}
                     >
-                      {alreadyApplied
-                        ? "✓ Applied"
-                        : applyingId === req.id
-                        ? "Sending..."
-                        : "🚀 Apply Now"}
+                      {alreadyApplied ? (
+                        <>
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>Applied</span>
+                        </>
+                      ) : applyingId === req.id ? (
+                        "Sending..."
+                      ) : (
+                        <>
+                          <span>Apply Now</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </>
+                      )}
                     </Button>
                   </div>
                 </div>
@@ -395,8 +439,8 @@ export function StudentWorkstationSection({
           <div className="space-y-3">
             {(portal?.myApplications || []).length === 0 ? (
               <div className="rounded-xl border border-white/10 bg-slate-950/60 p-8 text-center text-sm text-slate-400">
-                No applications submitted yet. Click <strong>🚀 Apply Now</strong> on any Active
-                Listing to start tracking!
+                No applications submitted yet. Click <strong>Apply Now</strong> on any Active
+                Listing to start tracking.
               </div>
             ) : (
               (portal?.myApplications || []).map((app) => (
@@ -410,7 +454,7 @@ export function StudentWorkstationSection({
                         {app.roleApplied} — {app.company}
                       </h3>
                       <p className="text-xs text-slate-400">
-                        Applied {app.appliedAt} • AI Fit Score: {app.aiFitScore}%
+                        Applied {app.appliedAt} • Fit Score: {app.aiFitScore}%
                       </p>
                     </div>
                     <Badge
@@ -426,7 +470,6 @@ export function StudentWorkstationSection({
                     </Badge>
                   </div>
 
-                  {/* 4-Step Visual Stage Pipeline */}
                   <div className="mt-4 grid grid-cols-4 gap-2 text-center text-[11px] font-bold">
                     {(["Pending", "Screening", "Interview", "Accepted"] as const).map(
                       (st, idx, arr) => {
@@ -439,11 +482,10 @@ export function StudentWorkstationSection({
                             key={st}
                             className={`rounded-lg py-1.5 ${
                               reached
-                                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35"
+                                ? "border border-emerald-500/35 bg-emerald-500/20 text-emerald-300"
                                 : "bg-white/5 text-slate-500"
                             }`}
                           >
-                            {reached ? "✓ " : ""}
                             {st}
                           </div>
                         );
@@ -461,10 +503,22 @@ export function StudentWorkstationSection({
 }
 
 // ============================================================================
-// 2. RECRUITER HR COMMAND CENTER (`hr-portal`)
+// 2. RECRUITER HR COMMAND CENTER (`hr-portal`) — Explicit Role Check & Gate!
 // ============================================================================
-export function HrCommandCenterSection() {
+export function HrCommandCenterSection({
+  data,
+  onRefresh,
+  onNavigate,
+}: {
+  data: DashboardPayload;
+  onRefresh: () => Promise<void>;
+  onNavigate: (section: DashboardSectionId) => void;
+}) {
+  const isRecruiter =
+    data.user?.role === "RECRUITER" || data.user?.role === "ADMIN";
+
   const [portal, setPortal] = React.useState<PortalApiPayload | null>(null);
+  const [switchingRole, setSwitchingRole] = React.useState(false);
   const [hrTab, setHrTab] = React.useState<
     "pipeline" | "ecosystem" | "analytics" | "requisitions" | "settings"
   >("pipeline");
@@ -472,7 +526,6 @@ export function HrCommandCenterSection() {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [stageFilter, setStageFilter] = React.useState<string>("ALL");
 
-  // New Requisition Form
   const [reqTitle, setReqTitle] = React.useState("");
   const [reqCompany, setReqCompany] = React.useState("SkillGapAI Enterprise");
   const [reqLocation, setReqLocation] = React.useState("Remote / Hybrid");
@@ -488,8 +541,67 @@ export function HrCommandCenterSection() {
   }, []);
 
   React.useEffect(() => {
-    void loadPortal();
-  }, [loadPortal]);
+    if (isRecruiter) {
+      void loadPortal();
+    }
+  }, [isRecruiter, loadPortal]);
+
+  const switchWorkspaceRole = async (nextRole: "USER" | "RECRUITER") => {
+    setSwitchingRole(true);
+    try {
+      const res = await fetch("/api/v1/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspaceRole: nextRole }),
+      });
+      if (res.ok) {
+        await onRefresh();
+      }
+    } finally {
+      setSwitchingRole(false);
+    }
+  };
+
+  // Explicit Role Gate for non-Recruiter users
+  if (!isRecruiter) {
+    return (
+      <div className="mx-auto max-w-2xl py-12">
+        <div className="rounded-3xl border border-pink-500/30 bg-[#0f172a]/90 p-8 text-center shadow-2xl">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-pink-500/35 bg-pink-500/15 text-pink-300">
+            <Lock className="h-7 w-7" />
+          </div>
+          <span className="mt-4 inline-block rounded-full border border-pink-500/30 bg-pink-500/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-pink-200">
+            Recruiter Permission Required
+          </span>
+          <h1 className="mt-3 text-2xl font-black text-white sm:text-3xl">
+            Recruiter HR Command Center
+          </h1>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-300">
+            Your account is currently in <strong>Candidate Mode</strong>. Viewing applicant
+            pipelines, evaluating candidates, and publishing job requisitions requires switching
+            your workspace role to <strong>Recruiter Mode</strong>.
+          </p>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Button
+              className="bg-pink-600 text-white hover:bg-pink-700"
+              disabled={switchingRole}
+              onClick={() => void switchWorkspaceRole("RECRUITER")}
+            >
+              <Users className="h-4 w-4" />
+              <span>
+                {switchingRole ? "Switching Role..." : "Switch to Recruiter Mode"}
+              </span>
+            </Button>
+            <Button variant="outline" onClick={() => onNavigate("student-hub")}>
+              <GraduationCap className="h-4 w-4" />
+              <span>Back to Student Workspace</span>
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const updateCandidate = async (applicationId: string, stage: StageName, hrEvalScore: number) => {
     const res = await fetch("/api/v1/portal", {
@@ -537,7 +649,7 @@ export function HrCommandCenterSection() {
   };
 
   const apps = portal?.applications || [];
-  const anonymized = portal?.hrSettings.anonymizeProfiles ?? false;
+  const anonymized = portal?.hrSettings?.anonymizeProfiles ?? false;
   const displayName = (c: CandidateApp, idx: number) =>
     anonymized ? `Candidate #${1040 + idx}` : c.candidateName;
 
@@ -557,7 +669,7 @@ export function HrCommandCenterSection() {
   });
 
   const exportEcosystemCsv = () => {
-    const header = "Candidate,Email,Role,Company,AIFitScore,HREvalScore,Stage,Skills\n";
+    const header = "Candidate,Email,Role,Company,FitScore,EvalScore,Stage,Skills\n";
     const rows = filteredApps
       .map(
         (a, i) =>
@@ -586,12 +698,23 @@ export function HrCommandCenterSection() {
       <div className="rounded-3xl border border-pink-500/30 bg-gradient-to-r from-[#831843] via-[#1e1b4b] to-[#020617] p-8 text-white shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="rounded-full border border-pink-400/35 bg-pink-500/15 px-3 py-1 text-xs font-extrabold uppercase tracking-widest text-pink-200">
-              👥 Enterprise Edition • Talent Intelligence
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-pink-400/35 bg-pink-500/15 px-3 py-1 text-xs font-extrabold uppercase tracking-widest text-pink-200">
+                <Users className="h-3.5 w-3.5" />
+                <span>Recruiter Mode Active</span>
+              </span>
+              <button
+                type="button"
+                disabled={switchingRole}
+                onClick={() => void switchWorkspaceRole("USER")}
+                className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-white/20"
+              >
+                Switch to Candidate View
+              </button>
+            </div>
             <h1 className="mt-2 text-3xl font-black sm:text-4xl">HR Command Center</h1>
             <p className="mt-1 text-sm text-pink-100/85">
-              AI-screen verified candidates, manage the 5-stage hiring Kanban, and publish live job
+              Review incoming applicants, manage the 5-stage hiring Kanban, and publish open job
               requisitions.
             </p>
           </div>
@@ -601,7 +724,7 @@ export function HrCommandCenterSection() {
               <div className="text-2xl font-black text-white">{apps.length}</div>
             </div>
             <div className="rounded-2xl border border-white/15 bg-slate-950/60 px-4 py-2.5">
-              <div className="text-[11px] text-slate-400">Avg AI Fit</div>
+              <div className="text-[11px] text-slate-400">Avg Fit</div>
               <div className="text-2xl font-black text-emerald-400">{avgFit}%</div>
             </div>
             <div className="rounded-2xl border border-white/15 bg-slate-950/60 px-4 py-2.5">
@@ -617,43 +740,45 @@ export function HrCommandCenterSection() {
         <div className="mt-6 flex flex-wrap gap-2">
           {(
             [
-              { id: "pipeline", label: "📊 Live Pipeline" },
-              { id: "ecosystem", label: "👥 Ecosystem" },
-              { id: "analytics", label: "📈 Analytics" },
-              { id: "requisitions", label: "👔 Requisitions" },
-              { id: "settings", label: "⚙️ Settings" },
+              { id: "pipeline", label: "Live Pipeline", icon: BarChart3 },
+              { id: "ecosystem", label: "Candidates", icon: Users },
+              { id: "analytics", label: "Analytics", icon: TrendingUp },
+              { id: "requisitions", label: "Requisitions", icon: Briefcase },
+              { id: "settings", label: "Screening Rules", icon: Settings },
             ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setHrTab(t.id)}
-              className={`rounded-xl px-4 py-2 text-xs font-extrabold transition-all ${
-                hrTab === t.id
-                  ? "bg-pink-600 text-white shadow-lg"
-                  : "bg-white/10 text-slate-200 hover:bg-white/20"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+          ).map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setHrTab(t.id)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition-all ${
+                  hrTab === t.id
+                    ? "bg-pink-600 text-white shadow-lg"
+                    : "bg-white/10 text-slate-200 hover:bg-white/20"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Inline Candidate Evaluation Drawer/Banner */}
+      {/* Inline Candidate Evaluation Panel */}
       {selectedCandidate ? (
         <div className="rounded-2xl border border-pink-500/40 bg-[#0f172a] p-5 shadow-xl">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="text-xs font-bold uppercase text-pink-400">
-                Candidate Evaluation Panel
-              </div>
+              <div className="text-xs font-bold uppercase text-pink-400">Candidate Evaluation</div>
               <h3 className="text-lg font-extrabold text-white">
                 {anonymized ? "Anonymized Candidate" : selectedCandidate.candidateName} —{" "}
                 {selectedCandidate.roleApplied}
               </h3>
               <p className="text-xs text-slate-400">
-                AI Fit: {selectedCandidate.aiFitScore}% • Skills:{" "}
+                Fit Score: {selectedCandidate.aiFitScore}% • Skills:{" "}
                 {selectedCandidate.topSkills.join(", ")}
               </p>
             </div>
@@ -737,7 +862,7 @@ export function HrCommandCenterSection() {
         </div>
       ) : null}
 
-      {/* VIEW 2: ECOSYSTEM TABLE + CSV EXPORT */}
+      {/* VIEW 2: CANDIDATE TABLE + CSV EXPORT */}
       {hrTab === "ecosystem" ? (
         <div className="space-y-4 rounded-2xl border border-white/10 bg-[#0f172a]/85 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -764,7 +889,7 @@ export function HrCommandCenterSection() {
             </div>
             <Button size="sm" variant="outline" onClick={exportEcosystemCsv}>
               <Download className="h-3.5 w-3.5" />
-              <span>📥 Export CSV</span>
+              <span>Export CSV</span>
             </Button>
           </div>
 
@@ -774,7 +899,7 @@ export function HrCommandCenterSection() {
                 <tr>
                   <th className="px-4 py-3">Candidate</th>
                   <th className="px-4 py-3">Role Applied</th>
-                  <th className="px-4 py-3">AI Fit</th>
+                  <th className="px-4 py-3">Fit Score</th>
                   <th className="px-4 py-3">Stage</th>
                   <th className="px-4 py-3">Top Skills</th>
                   <th className="px-4 py-3">Action</th>
@@ -789,7 +914,7 @@ export function HrCommandCenterSection() {
                     <td data-col-label="Role" className="px-4 py-3 text-slate-300">
                       {a.roleApplied}
                     </td>
-                    <td data-col-label="AI Fit" className="px-4 py-3 font-bold text-emerald-400">
+                    <td data-col-label="Fit Score" className="px-4 py-3 font-bold text-emerald-400">
                       {a.aiFitScore}%
                     </td>
                     <td data-col-label="Stage" className="px-4 py-3">
@@ -836,15 +961,15 @@ export function HrCommandCenterSection() {
           <div className="space-y-3 rounded-2xl border border-white/10 bg-[#0f172a]/85 p-6">
             <div className="flex items-center gap-2 text-base font-bold text-white">
               <Users className="h-4 w-4 text-pink-400" />
-              <span>Talent Pool Intelligence Summary</span>
+              <span>Pipeline Summary</span>
             </div>
             <p className="text-xs leading-relaxed text-slate-400">
-              AI Auto-Screening is currently{" "}
+              Automatic screening is currently{" "}
               <strong className="text-emerald-400">
-                {portal?.hrSettings.autoScreening ? "ACTIVE" : "PAUSED"}
+                {portal?.hrSettings?.autoScreening ? "Enabled" : "Paused"}
               </strong>{" "}
-              via <strong>{portal?.hrSettings.atsIntegration}</strong> connector. Candidates
-              exceeding the requisition threshold automatically advance to Screening.
+              ({portal?.hrSettings?.atsIntegration || "Greenhouse"}). Applicants meeting a role&apos;s
+              minimum fit threshold advance directly to Screening.
             </p>
             <div className="grid grid-cols-2 gap-3 pt-2 text-xs">
               <div className="rounded-xl border border-white/10 bg-slate-950 p-4">
@@ -854,9 +979,9 @@ export function HrCommandCenterSection() {
                 </div>
               </div>
               <div className="rounded-xl border border-white/10 bg-slate-950 p-4">
-                <div className="text-slate-400">SLA Screening Latency</div>
+                <div className="text-slate-400">Blind Review</div>
                 <div className="mt-1 text-2xl font-black text-blue-400">
-                  {portal?.hrSettings.latencyThresholdMs ?? 450} ms
+                  {anonymized ? "On" : "Off"}
                 </div>
               </div>
             </div>
@@ -876,11 +1001,11 @@ export function HrCommandCenterSection() {
               <span>Publish New Job Requisition</span>
             </div>
             <p className="text-xs text-slate-400">
-              Published roles appear immediately on the Student Smart Job Board!
+              Published roles appear immediately on the Student Smart Job Board.
             </p>
             <Input
               required
-              placeholder="Job Title (e.g., Senior AI Systems Engineer)"
+              placeholder="Job Title (e.g., Senior Systems Engineer)"
               value={reqTitle}
               onChange={(e) => setReqTitle(e.target.value)}
             />
@@ -906,7 +1031,7 @@ export function HrCommandCenterSection() {
                 type="number"
                 min={30}
                 max={95}
-                placeholder="Min AI Fit %"
+                placeholder="Min Fit %"
                 value={reqMinScore}
                 onChange={(e) => setReqMinScore(Number(e.target.value))}
               />
@@ -918,7 +1043,7 @@ export function HrCommandCenterSection() {
             />
             <Button type="submit" className="w-full bg-pink-600 text-white hover:bg-pink-700">
               <Plus className="h-4 w-4" />
-              <span>Publish Requisition Live</span>
+              <span>Publish Requisition</span>
             </Button>
           </form>
 
@@ -948,30 +1073,30 @@ export function HrCommandCenterSection() {
         </div>
       ) : null}
 
-      {/* VIEW 5: SYSTEM SETTINGS */}
-      {hrTab === "settings" && portal ? (
+      {/* VIEW 5: SCREENING RULES */}
+      {hrTab === "settings" && portal?.hrSettings ? (
         <div className="max-w-2xl space-y-4 rounded-2xl border border-white/10 bg-[#0f172a]/85 p-6">
           <div className="flex items-center gap-2 text-base font-extrabold text-white">
             <Settings className="h-4 w-4 text-pink-400" />
-            <span>AI Screening &amp; Governance Controls</span>
+            <span>Screening &amp; Blind Review Controls</span>
           </div>
 
           {(
             [
               {
                 key: "autoScreening",
-                label: "Enable AI Auto-Screening",
-                desc: "Automatically advance applicants meeting requisition Min Fit % to Screening.",
+                label: "Automatic Threshold Screening",
+                desc: "Advance applicants who meet the requisition minimum fit score to Screening.",
               },
               {
                 key: "autoRejectBelow50",
-                label: "Auto-Reject <50% Fit Score",
-                desc: "Route low-alignment submissions directly to Rejected.",
+                label: "Auto-Archive Below 50% Fit",
+                desc: "Route low-match submissions directly to Rejected.",
               },
               {
                 key: "anonymizeProfiles",
-                label: "Blind / Anonymize Candidate Identities",
-                desc: "Mask candidate names and emails in Pipeline & Ecosystem views to reduce bias.",
+                label: "Blind Candidate Review",
+                desc: "Mask candidate names and emails in Pipeline and Table views to reduce bias.",
               },
             ] as const
           ).map((toggle) => (
@@ -993,9 +1118,9 @@ export function HrCommandCenterSection() {
           ))}
 
           <div className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-950/70 p-4 text-xs">
-            <span className="font-bold text-white">Enterprise ATS Connector</span>
+            <span className="font-bold text-white">ATS Sync Format</span>
             <select
-              aria-label="Enterprise ATS Connector"
+              aria-label="ATS Sync Format"
               value={portal.hrSettings.atsIntegration}
               onChange={(e) => void updateSettings({ atsIntegration: e.target.value })}
               className="rounded-lg border border-white/15 bg-slate-900 px-3 py-1.5 font-bold text-white"
@@ -1008,7 +1133,7 @@ export function HrCommandCenterSection() {
 
           <div className="flex items-center gap-2 text-xs text-emerald-300">
             <CheckCircle2 className="h-4 w-4" />
-            <span>Changes persist immediately to the SkillGapAI Portal Store.</span>
+            <span>Screening settings saved automatically.</span>
           </div>
         </div>
       ) : null}

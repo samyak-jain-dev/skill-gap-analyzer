@@ -199,7 +199,7 @@ export async function POST(req: NextRequest) {
           title: `Resume Intelligence Applied (${appliedSkillCount} Skills Synced)`,
           message: `Confirmed extracted profile data from "${resume.fileName}". Skill gaps and your personalized roadmap were automatically refreshed.`,
           severity: "SUCCESS",
-          actionUrl: "/?section=gap-analysis",
+          actionUrl: "/gap-analysis",
           actionLabel: "View Updated Gap Score",
         },
       });

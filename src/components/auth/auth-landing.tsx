@@ -1,7 +1,21 @@
 "use client";
 
 import * as React from "react";
-import { Eye, EyeOff, ArrowRight, CheckCircle2, Pause, Play } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  ArrowRight,
+  CheckCircle2,
+  Pause,
+  Play,
+  Menu,
+  X,
+  Zap,
+  Target,
+  FileEdit,
+  Compass,
+  Users,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -31,7 +45,14 @@ export function AuthLanding({ roles, onAuthenticated }: AuthLandingProps) {
   const [loading, setLoading] = React.useState(false);
   const [demoLoading, setDemoLoading] = React.useState(false);
   const [motionPaused, setMotionPaused] = React.useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const authFormRef = React.useRef<HTMLDivElement | null>(null);
+
+  const scrollToAuth = (nextMode: "login" | "register") => {
+    setMode(nextMode);
+    setMobileMenuOpen(false);
+    authFormRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,6 +84,7 @@ export function AuthLanding({ roles, onAuthenticated }: AuthLandingProps) {
 
   const handleDemoLaunch = async (targetSection: DashboardSectionId = "home") => {
     setError("");
+    setMobileMenuOpen(false);
     setDemoLoading(true);
     try {
       const res = await fetch("/api/v1/auth", {
@@ -90,71 +112,120 @@ export function AuthLanding({ roles, onAuthenticated }: AuthLandingProps) {
       className="min-h-screen bg-[#020617] text-slate-100"
       data-motion-paused={motionPaused ? "true" : "false"}
     >
-      {/* SkillGapAI Top Glass Header */}
-      <header className="sticky top-0 z-30 h-[70px] border-b border-white/10 bg-[#0f172a]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6">
+      {/* Top Glass Header — Collapses into clean menu under 768px (md) */}
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0f172a]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <SkillGapLogoMark />
-            <div>
-              <span className="text-lg font-extrabold tracking-wider text-white">SkillGapAI</span>
-              <span className="ml-2.5 hidden text-xs text-slate-400 md:inline">
-                AI Career Superpowers &amp; Skill Gap Intelligence
-              </span>
-            </div>
+            <span className="whitespace-nowrap text-lg font-extrabold tracking-tight text-white">
+              SkillGapAI
+            </span>
           </div>
 
+          {/* Desktop Navigation (>= 768px) */}
           <nav
             aria-label="Landing quick links"
             className="hidden items-center gap-6 text-xs font-bold text-slate-300 md:flex"
           >
-            <a href="#assessment-categories" className="hover:text-white">
+            <a href="#assessment-categories" className="whitespace-nowrap hover:text-white">
               Assessment Pillars
             </a>
-            <a href="#career-account-gateway" className="hover:text-white">
-              Account Gateway
-            </a>
+            <button
+              type="button"
+              onClick={() => scrollToAuth("register")}
+              className="whitespace-nowrap hover:text-white"
+            >
+              Account Setup
+            </button>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="hidden items-center gap-2.5 md:flex">
             <Button
               variant="outline"
               size="sm"
-              onClick={() => {
-                setMode(mode === "login" ? "register" : "login");
-                authFormRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-              }}
+              className="whitespace-nowrap"
+              onClick={() => scrollToAuth(mode === "login" ? "register" : "login")}
             >
               {mode === "login" ? "Create Account" : "Sign In"}
             </Button>
             <Button
               size="sm"
+              className="whitespace-nowrap"
               onClick={() => void handleDemoLaunch("home")}
               disabled={demoLoading}
             >
-              {demoLoading ? "Launching..." : "Explore Demo Workspace 🚀"}
+              <span>{demoLoading ? "Launching..." : "Explore Demo Workspace"}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
             </Button>
           </div>
+
+          {/* Mobile Hamburger Menu Button (< 768px) */}
+          <button
+            type="button"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 hover:border-[#3b82f6] hover:text-white md:hidden"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
+
+        {/* Mobile Collapsible Menu (< 768px) */}
+        {mobileMenuOpen ? (
+          <div className="space-y-2 border-t border-white/10 bg-[#0f172a] px-4 py-4 md:hidden">
+            <a
+              href="#assessment-categories"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block rounded-lg px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-white/5"
+            >
+              Assessment Pillars
+            </a>
+            <button
+              type="button"
+              onClick={() => scrollToAuth("login")}
+              className="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-slate-200 hover:bg-white/5"
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToAuth("register")}
+              className="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-slate-200 hover:bg-white/5"
+            >
+              Create Account
+            </button>
+            <Button
+              className="mt-2 w-full"
+              onClick={() => void handleDemoLaunch("home")}
+              disabled={demoLoading}
+            >
+              <span>{demoLoading ? "Launching..." : "Explore Demo Workspace"}</span>
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </div>
+        ) : null}
       </header>
 
-      {/* SkillGapAI Hero + 3D Animated Laser Scanner */}
+      {/* Hero Section */}
       <div className="sg-hero-bg border-b border-white/10">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
           <section className="space-y-6 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-500/35 bg-blue-500/15 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-blue-300">
-                ⚡ SkillGapAI v2.0
+                <Zap className="h-3.5 w-3.5" />
+                <span>Career Intelligence Suite</span>
               </span>
-              <Badge variant="outline">O*NET 29.0 + SFIA 9 + Gemini 4</Badge>
+              <Badge variant="outline">O*NET 29.0 &amp; SFIA 9 Grounded</Badge>
             </div>
 
             <h1 className="bg-gradient-to-r from-white via-slate-100 to-[#93c5fd] bg-clip-text text-4xl font-black leading-[1.05] tracking-tight text-transparent sm:text-6xl">
-              Unlock Your Career Potential with AI Superpowers.
+              Know Exactly Which Skills Stand Between You and Your Target Role.
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
-              Upload your PDF/DOCX resume, run deep ATS &amp; skill-gap diagnostics, craft
-              executive resumes with AI, and launch an autonomous learning roadmap.
+              Upload your PDF or DOCX resume, benchmark your skills against industry role standards,
+              verify strengths with short quizzes, and follow a tailored study plan.
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
@@ -163,7 +234,7 @@ export function AuthLanding({ roles, onAuthenticated }: AuthLandingProps) {
                 onClick={() => void handleDemoLaunch("home")}
                 disabled={demoLoading}
               >
-                <span>{demoLoading ? "Opening SkillGapAI..." : "Launch SkillGapAI Hub"}</span>
+                <span>{demoLoading ? "Opening Workspace..." : "Launch Demo Workspace"}</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
 
@@ -173,28 +244,33 @@ export function AuthLanding({ roles, onAuthenticated }: AuthLandingProps) {
                 onClick={() => void handleDemoLaunch("ats")}
                 disabled={demoLoading}
               >
-                🎯 Check ATS Score
+                <Target className="h-4 w-4" />
+                <span>Check ATS Score</span>
               </Button>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-2 text-xs font-bold text-slate-300">
-              <span className="rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5">
-                🗺️ 4-Milestone AI Pipeline
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5">
+                <Compass className="h-3.5 w-3.5 text-blue-400" />
+                <span>4-Stage Gap Workflow</span>
               </span>
-              <span className="rounded-full border border-purple-500/30 bg-purple-500/10 px-3.5 py-1.5 text-purple-200">
-                📝 AI Resume Builder
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-500/30 bg-purple-500/10 px-3.5 py-1.5 text-purple-200">
+                <FileEdit className="h-3.5 w-3.5 text-purple-300" />
+                <span>Resume Builder</span>
               </span>
-              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-emerald-200">
-                🎯 ATS Score Checker
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-emerald-200">
+                <Target className="h-3.5 w-3.5 text-emerald-300" />
+                <span>ATS Score Audit</span>
               </span>
-              <span className="rounded-full border border-pink-500/30 bg-pink-500/10 px-3.5 py-1.5 text-pink-200">
-                👥 Student &amp; HR Portals
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-pink-500/30 bg-pink-500/10 px-3.5 py-1.5 text-pink-200">
+                <Users className="h-3.5 w-3.5 text-pink-300" />
+                <span>Candidate &amp; Recruiter Views</span>
               </span>
             </div>
           </section>
 
           {/* Right 3D Laser Scanner Preview */}
-          <section className="lg:col-span-5" aria-label="3D AI Resume Laser Scanner">
+          <section className="lg:col-span-5" aria-label="Resume analysis preview">
             <div className="mb-3 flex justify-end">
               <button
                 type="button"
@@ -202,7 +278,7 @@ export function AuthLanding({ roles, onAuthenticated }: AuthLandingProps) {
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold text-slate-300 hover:text-white"
               >
                 {motionPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-                <span>{motionPaused ? "Play 3D Motion" : "Pause 3D Motion"}</span>
+                <span>{motionPaused ? "Play Motion" : "Pause Motion"}</span>
               </button>
             </div>
 
@@ -237,10 +313,11 @@ export function AuthLanding({ roles, onAuthenticated }: AuthLandingProps) {
                   </div>
 
                   <span className="sg-floating-pill absolute -left-6 top-12 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300 shadow-lg backdrop-blur">
-                    TypeScript • 98%
+                    TypeScript • Verified
                   </span>
-                  <span className="sg-floating-pill absolute -right-6 bottom-8 rounded-full border border-purple-400/40 bg-purple-500/20 px-3 py-1 text-xs font-bold text-purple-200 shadow-lg backdrop-blur">
-                    ✓ Gemini Verified
+                  <span className="sg-floating-pill absolute -right-6 bottom-8 inline-flex items-center gap-1 rounded-full border border-purple-400/40 bg-purple-500/20 px-3 py-1 text-xs font-bold text-purple-200 shadow-lg backdrop-blur">
+                    <CheckCircle2 className="h-3 w-3" />
+                    <span>Roadmap Ready</span>
                   </span>
                 </div>
               </Tilt3DCard>
@@ -249,10 +326,10 @@ export function AuthLanding({ roles, onAuthenticated }: AuthLandingProps) {
         </div>
       </div>
 
-      {/* 5 Interactive 3D Assessment Pillars */}
+      {/* 5 Interactive Assessment Pillars */}
       <AssessmentCategories3D onSelectCategory={handleCategorySelect} />
 
-      {/* Account Creation & Sign-In Gateway */}
+      {/* Account Creation & Sign-In Section */}
       <section
         id="career-account-gateway"
         ref={authFormRef}
@@ -261,14 +338,14 @@ export function AuthLanding({ roles, onAuthenticated }: AuthLandingProps) {
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-6">
             <span className="text-xs font-black uppercase tracking-[0.14em] text-[#3b82f6]">
-              Private PostgreSQL Career Vault
+              Personal Career Workspace
             </span>
             <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-              Save your skill matrix, ATS audits, and weekly readiness reports.
+              Save your skill matrix, ATS reports, and weekly study progress.
             </h2>
             <p className="text-sm leading-relaxed text-slate-400 sm:text-base">
-              Create your private workspace in seconds—or jump immediately into our populated
-              engineering demo account with pre-loaded skills, assessments, and automation logs.
+              Create your account in seconds, or open the pre-populated demo account to explore
+              sample skills, assessments, and roadmaps right away.
             </p>
             <div className="pt-1">
               <Button
@@ -319,13 +396,13 @@ export function AuthLanding({ roles, onAuthenticated }: AuthLandingProps) {
                   </div>
                   <CardTitle className="pt-3 text-xl font-extrabold text-white">
                     {mode === "register"
-                      ? "Build Your SkillGapAI Profile"
-                      : "Welcome Back to SkillGapAI"}
+                      ? "Create Your SkillGapAI Account"
+                      : "Sign In to SkillGapAI"}
                   </CardTitle>
                   <CardDescription>
                     {mode === "register"
-                      ? "Select your target role—our automation engine initializes your personalized roadmap immediately."
-                      : "Sign in with your email and password or launch the demo workspace."}
+                      ? "Choose your target role and we'll generate your starting gap analysis and study plan."
+                      : "Enter your email and password, or launch the demo workspace."}
                   </CardDescription>
                 </CardHeader>
 
@@ -480,18 +557,11 @@ export function AuthLanding({ roles, onAuthenticated }: AuthLandingProps) {
 
                     <Button type="submit" size="lg" className="w-full" disabled={loading}>
                       {loading
-                        ? "Processing..."
+                        ? "Signing in..."
                         : mode === "register"
                         ? "Create Career Account"
-                        : "Sign in to SkillGapAI"}
+                        : "Sign In"}
                     </Button>
-
-                    <div className="pt-1 text-center text-xs text-slate-400">
-                      <span className="inline-flex items-center gap-1">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                        HttpOnly JWT session • Bcrypt 12-round hashing • Private user workspace
-                      </span>
-                    </div>
                   </form>
                 </CardContent>
               </Card>
@@ -499,6 +569,95 @@ export function AuthLanding({ roles, onAuthenticated }: AuthLandingProps) {
           </div>
         </div>
       </section>
+
+      {/* Landing Footer */}
+      <footer className="border-t border-white/10 bg-[#020617] py-12 text-xs text-slate-400">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 md:grid-cols-4">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2.5">
+              <SkillGapLogoMark />
+              <span className="text-base font-extrabold text-white">SkillGapAI</span>
+            </div>
+            <p className="leading-relaxed">
+              Evidence-based skill gap analysis, ATS resume checks, and personalized study plans
+              grounded in O*NET 29.0 &amp; SFIA 9 frameworks.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <div className="font-bold uppercase tracking-wider text-white">Core Tools</div>
+            <button
+              type="button"
+              onClick={() => void handleDemoLaunch("m1")}
+              className="block hover:text-white"
+            >
+              Resume &amp; JD Ingestion
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDemoLaunch("resume-builder")}
+              className="block hover:text-white"
+            >
+              AI Resume Builder
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDemoLaunch("ats")}
+              className="block hover:text-white"
+            >
+              ATS Score Checker
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            <div className="font-bold uppercase tracking-wider text-white">Career Planning</div>
+            <button
+              type="button"
+              onClick={() => void handleDemoLaunch("m3")}
+              className="block hover:text-white"
+            >
+              Skill Gap Matrix
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDemoLaunch("roadmap")}
+              className="block hover:text-white"
+            >
+              Weekly Learning Roadmap
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDemoLaunch("assistant")}
+              className="block hover:text-white"
+            >
+              AI Career Mentor
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            <div className="font-bold uppercase tracking-wider text-white">Support</div>
+            <div>support@skillgap.ai</div>
+            <button
+              type="button"
+              onClick={() => void handleDemoLaunch("contact")}
+              className="block hover:text-white"
+            >
+              Contact Support
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDemoLaunch("feedback")}
+              className="block text-blue-400 hover:underline"
+            >
+              Product Feedback
+            </button>
+          </div>
+        </div>
+
+        <div className="mx-auto mt-8 max-w-7xl border-t border-white/10 px-4 pt-6 text-center text-[11px] text-slate-500 sm:px-6">
+          © 2026 SkillGapAI. All rights reserved.
+        </div>
+      </footer>
     </div>
   );
 }

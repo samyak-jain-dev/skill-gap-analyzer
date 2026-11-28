@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
 
 interface MentorChatSectionProps {
   data: DashboardPayload;
@@ -22,64 +23,6 @@ const STARTER_PROMPTS = [
   "Am I ready to apply for this internship?",
   "How can I improve my job compatibility score?",
 ];
-
-function renderFormattedContent(content: string) {
-  const lines = content.split("\n");
-  return (
-    <div className="space-y-1.5 text-sm leading-relaxed">
-      {lines.map((line, i) => {
-        const trimmed = line.trim();
-        if (!trimmed) return <div key={i} className="h-1" />;
-        if (trimmed.startsWith("### ")) {
-          return (
-            <h4 key={i} className="pt-1 text-base font-bold text-foreground">
-              {trimmed.replace("### ", "").replace(/\*\*/g, "")}
-            </h4>
-          );
-        }
-        if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
-          return (
-            <div key={i} className="flex items-start gap-2 pl-2">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-              <span
-                dangerouslySetInnerHTML={{
-                  __html: trimmed
-                    .slice(2)
-                    .replace(/&/g, "&amp;")
-                    .replace(/</g, "&lt;")
-                    .replace(/>/g, "&gt;")
-                    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-                    .replace(/`([^`]+)`/g, "<code class='rounded bg-muted px-1 py-0.5 text-xs'>$1</code>")
-                    .replace(
-                      /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-                      '<a href="$2" target="_blank" rel="noreferrer" class="text-primary underline">$1</a>'
-                    ),
-                }}
-              />
-            </div>
-          );
-        }
-        return (
-          <p
-            key={i}
-            dangerouslySetInnerHTML={{
-              __html: trimmed
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-                .replace(/`([^`]+)`/g, "<code class='rounded bg-muted px-1 py-0.5 text-xs'>$1</code>")
-                .replace(
-                  /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-                  '<a href="$2" target="_blank" rel="noreferrer" class="text-primary underline">$1</a>'
-                ),
-            }}
-          />
-        );
-      })}
-    </div>
-  );
-}
 
 export function MentorChatSection({ data, onRefresh }: MentorChatSectionProps) {
   const [messages, setMessages] = React.useState<ChatMessageDTO[]>(data.chatHistory || []);
@@ -143,11 +86,12 @@ export function MentorChatSection({ data, onRefresh }: MentorChatSectionProps) {
           <div>
             <CardTitle className="flex items-center gap-2">
               <Bot className="h-5 w-5 text-primary" />
-              <span>Contextual AI Career Mentor</span>
+              <span>AI Career Mentor</span>
             </CardTitle>
             <CardDescription className="mt-0.5">
-              Grounded in your {data.latestReport?.careerReadinessScore ?? 0}% readiness score,{" "}
-              {data.userSkills.length} profile skills, and {data.latestReport?.careerRole.title || "target role"} gaps
+              Grounded in your {Math.round(data.latestReport?.careerReadinessScore ?? 0)}% readiness
+              score, {data.userSkills.length} profile skills, and{" "}
+              {data.latestReport?.careerRole.title || "target role"} requirements
             </CardDescription>
           </div>
           {messages.length > 0 ? (
@@ -167,11 +111,11 @@ export function MentorChatSection({ data, onRefresh }: MentorChatSectionProps) {
                 </div>
                 <div className="space-y-1">
                   <h3 className="text-base font-bold">
-                    Ask anything about your real skill gaps & career trajectory
+                    Ask anything about your skill gaps &amp; next career steps
                   </h3>
                   <p className="mx-auto max-w-md text-xs text-muted-foreground">
-                    Unlike generic chatbots, every recommendation references your exact verified vs.
-                    self-reported ratings, missing critical skills, and active weekly roadmap.
+                    Every answer uses your verified and self-reported skills, priority gaps, and
+                    current weekly study plan.
                   </p>
                 </div>
               </div>
@@ -199,7 +143,7 @@ export function MentorChatSection({ data, onRefresh }: MentorChatSectionProps) {
                     <p className="text-sm">{msg.content}</p>
                   ) : (
                     <>
-                      {renderFormattedContent(msg.content)}
+                      <MarkdownRenderer content={msg.content} />
                       {msg.citations && msg.citations.length > 0 ? (
                         <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-2">
                           {msg.citations.map((c, idx) => (
@@ -231,7 +175,7 @@ export function MentorChatSection({ data, onRefresh }: MentorChatSectionProps) {
             {sending ? (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Bot className="h-4 w-4 animate-pulse text-primary" />
-                <span>Analyzing your live skill matrix and RAG resources...</span>
+                <span>Reviewing your skill profile and learning roadmap...</span>
               </div>
             ) : null}
             <div ref={bottomRef} />
@@ -245,8 +189,8 @@ export function MentorChatSection({ data, onRefresh }: MentorChatSectionProps) {
             className="flex items-center gap-2 border-t border-border bg-card p-3 sm:p-4"
           >
             <Input
-              aria-label="Ask AI Career Assistant"
-              placeholder="Ask about missing skills, 30-day plans, projects, or internship readiness..."
+              aria-label="Ask AI Career Mentor"
+              placeholder="Ask about missing skills, 30-day plans, projects, or role readiness..."
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               disabled={sending}
@@ -254,19 +198,19 @@ export function MentorChatSection({ data, onRefresh }: MentorChatSectionProps) {
             />
             <Button type="submit" disabled={sending || !prompt.trim()}>
               <Send className="h-4 w-4" />
-              <span className="hidden sm:inline">Ask Mentor</span>
+              <span className="hidden sm:inline">Send</span>
             </Button>
           </form>
         </CardContent>
       </Card>
 
-      {/* Context Inspector & Prompt Library */}
+      {/* Suggested Prompts & Profile Summary */}
       <div className="space-y-4 lg:col-span-4">
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm">Tailored Career Prompts</CardTitle>
+            <CardTitle className="text-sm">Suggested Questions</CardTitle>
             <CardDescription className="text-xs">
-              Click any question to run a profile-specific analysis
+              Click any prompt to ask based on your current profile
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -286,20 +230,20 @@ export function MentorChatSection({ data, onRefresh }: MentorChatSectionProps) {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Injected Live Context Snapshot</CardTitle>
+            <CardTitle className="text-sm">Active Profile Context</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-xs text-muted-foreground">
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span>Target Role:</span>
-              <span className="font-semibold text-foreground">
-                {data.latestReport?.careerRole.title}
+              <span className="text-right font-semibold text-foreground">
+                {data.latestReport?.careerRole.title || "Not selected"}
               </span>
             </div>
             <div className="flex justify-between">
-              <span>Readiness / Match:</span>
+              <span>Readiness / Skill Match:</span>
               <span className="font-semibold text-primary">
-                {data.latestReport?.careerReadinessScore ?? 0}% /{" "}
-                {data.latestReport?.skillMatchPercent ?? 0}%
+                {Math.round(data.latestReport?.careerReadinessScore ?? 0)}% /{" "}
+                {Math.round(data.latestReport?.skillMatchPercent ?? 0)}%
               </span>
             </div>
             <div className="flex justify-between">
@@ -307,10 +251,6 @@ export function MentorChatSection({ data, onRefresh }: MentorChatSectionProps) {
               <Badge variant="destructive">
                 {data.latestReport?.missingCriticalSkills?.length ?? 0}
               </Badge>
-            </div>
-            <div className="flex justify-between">
-              <span>Active Engine:</span>
-              <span className="font-medium text-foreground">{data.aiStatus.activeModel}</span>
             </div>
           </CardContent>
         </Card>
