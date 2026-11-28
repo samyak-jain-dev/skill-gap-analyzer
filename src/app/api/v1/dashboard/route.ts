@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { ensureSessionUser, getDb } from "@/lib/db";
 import { getSessionFromRequest } from "@/lib/auth";
 import { getAiEngineStatus } from "@/lib/ai-service";
 import { executeSkillGapAutomation } from "@/lib/automation-engine";
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    const userId = session.userId;
+    const userId = await ensureSessionUser(prisma, session);
 
     // Ensure at least one initial report exists
     const existingReportCount = await prisma.skillGapReport.count({ where: { userId } });

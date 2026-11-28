@@ -11,12 +11,15 @@ import {
   GROUNDED_CAREER_ROLES,
 } from "@/lib/frameworks-data";
 import { computeDeterministicEmbedding } from "@/lib/embeddings-rag";
-import { hashPassword } from "@/lib/auth";
+import { hashPassword, SessionPayload } from "@/lib/auth";
+import { executeSkillGapAutomation } from "@/lib/automation-engine";
 
 declare global {
   // eslint-disable-next-line no-var
   var __skillbridgePrismaPromise: Promise<PrismaClient> | undefined;
 }
+
+export const DEMO_USER_ID = "user_demo_skillgapai";
 
 const PRISMA_CUSTOM_OIDS = [
   114, // JSON
@@ -39,12 +42,46 @@ interface PgQueryConfigLike {
 }
 
 /**
+ * FIFO async mutex ensuring single-connection WASM PGlite never receives interleaved
+ * concurrent queries or overlapping interactive/nested Prisma transactions.
+ */
+class AsyncMutex {
+  private locked = false;
+  private waiters: Array<() => void> = [];
+
+  async acquire(): Promise<() => void> {
+    if (!this.locked) {
+      this.locked = true;
+      return this.createReleaser();
+    }
+    return new Promise<() => void>((resolve) => {
+      this.waiters.push(() => resolve(this.createReleaser()));
+    });
+  }
+
+  private createReleaser(): () => void {
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      const next = this.waiters.shift();
+      if (next) {
+        next();
+      } else {
+        this.locked = false;
+      }
+    };
+  }
+}
+
+/**
  * In-process pg.Pool subclass backed directly by @electric-sql/pglite (PostgreSQL 16 WASM)
  * so @prisma/adapter-pg (`PrismaPg`) executes full PostgreSQL SQL, transactions, enums,
- * JSONB, and foreign keys locally with zero external Postgres server setup required.
+ * JSONB, and foreign keys with strict single-connection FIFO serialization.
  */
 class PGlitePoolAdapter extends pg.Pool {
   private pglite: PGlite;
+  private mutex = new AsyncMutex();
 
   constructor(pgliteInstance: PGlite) {
     super({ max: 1 });
@@ -90,17 +127,43 @@ class PGlitePoolAdapter extends pg.Pool {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  override query(queryTextOrConfig: any, values?: any): any {
-    return this.runOnPGlite(queryTextOrConfig, values);
+  override async query(queryTextOrConfig: any, values?: any): Promise<any> {
+    const release = await this.mutex.acquire();
+    try {
+      return await this.runOnPGlite(queryTextOrConfig, values);
+    } finally {
+      release();
+    }
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   override async connect(): Promise<any> {
+    const release = await this.mutex.acquire();
     const emitter = new EventEmitter();
+    let clientQueue: Promise<unknown> = Promise.resolve();
+    let closed = false;
+
+    const releaseClient = () => {
+      if (closed) return;
+      closed = true;
+      clearTimeout(safetyTimer);
+      release();
+    };
+
+    // Guard against leaked client checkouts wedging a warm serverless container
+    const safetyTimer = setTimeout(() => {
+      releaseClient();
+    }, 20_000);
+    safetyTimer.unref?.();
+
     return Object.assign(emitter, {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      query: (q: any, vals?: any) => this.runOnPGlite(q, vals),
-      release: () => {},
+      query: (q: any, vals?: any) => {
+        const next = clientQueue.then(() => this.runOnPGlite(q, vals));
+        clientQueue = next.catch(() => {});
+        return next;
+      },
+      release: releaseClient,
     });
   }
 
@@ -112,12 +175,27 @@ class PGlitePoolAdapter extends pg.Pool {
 async function createEmbeddedPostgresPrisma(): Promise<PrismaClient> {
   const { PGlite: PGliteClass } = await import("@electric-sql/pglite");
 
-  const dataDir = process.env.VERCEL
-    ? path.join("/tmp", "skillgapai-pgdata")
-    : path.join(process.cwd(), ".pgdata");
-  fs.mkdirSync(dataDir, { recursive: true });
+  // On Vercel Serverless / Fluid Compute, run PGlite in pure WASM MemoryFS (`memory://`)
+  // so `/tmp` directory collisions, non-empty initdb folders, and postmaster.pid locks
+  // can never trigger Emscripten ExitStatus(1).
+  const useMemoryFs =
+    Boolean(process.env.VERCEL) || process.env.PGLITE_IN_MEMORY === "true";
 
-  const pglite = await PGliteClass.create({ dataDir });
+  let pglite: PGlite;
+  if (useMemoryFs) {
+    pglite = await PGliteClass.create();
+  } else {
+    let dataDir = path.join(process.cwd(), ".pgdata");
+    fs.mkdirSync(dataDir, { recursive: true });
+    // If `.pgdata` has stray non-Postgres files without PG_VERSION, isolate the cluster dir
+    const hasPgVersion = fs.existsSync(path.join(dataDir, "PG_VERSION"));
+    const entries = fs.readdirSync(dataDir);
+    if (!hasPgVersion && entries.length > 0) {
+      dataDir = path.join(dataDir, "pgcluster");
+      fs.mkdirSync(dataDir, { recursive: true });
+    }
+    pglite = await PGliteClass.create({ dataDir });
+  }
 
   // Apply PostgreSQL DDL schema idempotently on first boot
   const regCheck = await pglite.query<{ exists: string | null }>(
@@ -137,7 +215,8 @@ async function createEmbeddedPostgresPrisma(): Promise<PrismaClient> {
 }
 
 async function createExternalPostgresPrisma(): Promise<PrismaClient> {
-  const connectionString = process.env.DATABASE_URL;
+  const connectionString =
+    process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error("DATABASE_URL is required when USE_EMBEDDED_POSTGRES=false");
   }
@@ -158,6 +237,7 @@ async function seedIfEmpty(prisma: PrismaClient) {
     );
     const created = await prisma.skill.create({
       data: {
+        id: `skill_${s.slug}`,
         slug: s.slug,
         name: s.name,
         category: s.category,
@@ -181,6 +261,7 @@ async function seedIfEmpty(prisma: PrismaClient) {
     );
     const createdRole = await prisma.careerRole.create({
       data: {
+        id: `role_${r.slug}`,
         slug: r.slug,
         title: r.title,
         domain: r.domain,
@@ -247,6 +328,7 @@ async function seedIfEmpty(prisma: PrismaClient) {
   const demoPasswordHash = await hashPassword("DemoPass123!");
   const demoUser = await prisma.user.create({
     data: {
+      id: DEMO_USER_ID,
       email: "demo@skillbridge.ai",
       passwordHash: demoPasswordHash,
       fullName: "Aarav Sharma",
@@ -414,7 +496,94 @@ export async function getDb(): Promise<PrismaClient> {
         : await createExternalPostgresPrisma();
       await seedIfEmpty(client);
       return client;
-    })();
+    })().catch((err) => {
+      globalThis.__skillbridgePrismaPromise = undefined;
+      throw err;
+    });
   }
   return globalThis.__skillbridgePrismaPromise;
+}
+
+/**
+ * Ensures an authenticated user from a signed HttpOnly JWT exists in the current
+ * serverless isolate's database (idempotent no-op when persistent Postgres is used
+ * or when the isolate already holds the user). Returns the canonical userId in DB.
+ */
+export async function ensureSessionUser(
+  prisma: PrismaClient,
+  session: SessionPayload,
+  passwordHashOverride?: string
+): Promise<string> {
+  const byId = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: { id: true, role: true, fullName: true },
+  });
+
+  if (byId) {
+    if (
+      (session.role && byId.role !== session.role) ||
+      (session.fullName && byId.fullName !== session.fullName)
+    ) {
+      await prisma.user.update({
+        where: { id: byId.id },
+        data: {
+          ...(session.role ? { role: session.role } : {}),
+          ...(session.fullName ? { fullName: session.fullName } : {}),
+        },
+      });
+    }
+    return byId.id;
+  }
+
+  const normalizedEmail = session.email.trim().toLowerCase();
+  const byEmail = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+    select: { id: true, role: true },
+  });
+
+  if (byEmail) {
+    if (session.role && byEmail.role !== session.role) {
+      await prisma.user.update({
+        where: { id: byEmail.id },
+        data: { role: session.role },
+      });
+    }
+    return byEmail.id;
+  }
+
+  const targetRole = await prisma.careerRole.findFirst({
+    where: { slug: session.targetRoleSlug || "full-stack-software-engineer" },
+  });
+
+  const stage = session.careerStage || "FRESHER";
+  const stageLabel = stage.charAt(0) + stage.slice(1).toLowerCase().replace("_", " ");
+  const fallbackHash =
+    passwordHashOverride || (await hashPassword("SkillGapSessionRehydrated!9"));
+
+  const created = await prisma.user.create({
+    data: {
+      id: session.userId,
+      email: normalizedEmail,
+      passwordHash: fallbackHash,
+      fullName: session.fullName || "Career Learner",
+      role: session.role || "USER",
+      profile: {
+        create: {
+          careerStage: stage,
+          targetRoleId: targetRole?.id || null,
+          headline: `${stageLabel} targeting ${targetRole?.title || "Full-Stack Software Engineer"}`,
+          weeklyStudyHours: 10,
+        },
+      },
+    },
+  });
+
+  await executeSkillGapAutomation({
+    prisma,
+    userId: created.id,
+    triggerSource: "SESSION_SYNC",
+    regenerateRoadmap: true,
+  });
+
+  return created.id;
 }

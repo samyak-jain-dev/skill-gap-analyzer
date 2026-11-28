@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getDb } from "@/lib/db";
+import { ensureSessionUser, getDb } from "@/lib/db";
 import { getSessionFromRequest } from "@/lib/auth";
 import { checkRateLimit, rateLimitErrorResponse } from "@/lib/rate-limit";
 import {
@@ -79,6 +79,7 @@ export async function POST(req: NextRequest) {
 
     const started = Date.now();
     const prisma = await getDb();
+    session.userId = await ensureSessionUser(prisma, session);
     const [profile, userSkillsDb] = await Promise.all([
       prisma.userProfile.findUnique({ where: { userId: session.userId } }),
       prisma.userSkill.findMany({

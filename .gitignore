@@ -1,6 +1,7 @@
 node_modules/
 .next/
 .pgdata/
+.portal-data/
 out/
 dist/
 *.log

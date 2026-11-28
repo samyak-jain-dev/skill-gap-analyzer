@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionFromRequest } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { getSessionFromRequest, SessionPayload } from "@/lib/auth";
+import { ensureSessionUser, getDb } from "@/lib/db";
 
 export interface JobRequisitionItem {
   id: string;
@@ -186,8 +186,8 @@ const DEFAULT_STORE: PortalStore = {
 
 function getStorePath() {
   const dir = process.env.VERCEL
-    ? path.join("/tmp", "skillgapai-pgdata")
-    : path.join(process.cwd(), ".pgdata");
+    ? path.join("/tmp", "skillgapai-portal")
+    : path.join(process.cwd(), ".portal-data");
   fs.mkdirSync(dir, { recursive: true });
   return path.join(dir, "skillgapai_portal_store.json");
 }
@@ -206,14 +206,20 @@ function readPortalStore(): PortalStore {
 }
 
 function writePortalStore(store: PortalStore) {
-  fs.writeFileSync(getStorePath(), JSON.stringify(store, null, 2), "utf-8");
+  try {
+    fs.writeFileSync(getStorePath(), JSON.stringify(store, null, 2), "utf-8");
+  } catch {
+    // Ignore ephemeral read-only fs errors gracefully
+  }
 }
 
-async function resolveIsRecruiter(userId?: string): Promise<boolean> {
-  if (!userId) return false;
+async function resolveIsRecruiter(session?: SessionPayload | null): Promise<boolean> {
+  if (!session?.userId) return false;
+  if (session.role === "RECRUITER" || session.role === "ADMIN") return true;
   const prisma = await getDb();
+  const resolvedId = await ensureSessionUser(prisma, session);
   const user = await prisma.user.findUnique({
-    where: { id: userId },
+    where: { id: resolvedId },
     select: { role: true },
   });
   return user?.role === "RECRUITER" || user?.role === "ADMIN";
@@ -222,7 +228,7 @@ async function resolveIsRecruiter(userId?: string): Promise<boolean> {
 export async function GET(req: NextRequest) {
   const session = await getSessionFromRequest(req);
   const store = readPortalStore();
-  const isRecruiter = await resolveIsRecruiter(session?.userId);
+  const isRecruiter = await resolveIsRecruiter(session);
 
   const myApplications = session
     ? store.applications.filter(
@@ -265,11 +271,12 @@ export async function POST(req: NextRequest) {
       }
 
       const prisma = await getDb();
+      const userId = await ensureSessionUser(prisma, session);
       const [profile, skills, latestReport] = await Promise.all([
-        prisma.userProfile.findUnique({ where: { userId: session.userId } }),
-        prisma.userSkill.findMany({ where: { userId: session.userId }, include: { skill: true } }),
+        prisma.userProfile.findUnique({ where: { userId } }),
+        prisma.userSkill.findMany({ where: { userId }, include: { skill: true } }),
         prisma.skillGapReport.findFirst({
-          where: { userId: session.userId },
+          where: { userId },
           orderBy: { createdAt: "desc" },
         }),
       ]);
@@ -284,7 +291,7 @@ export async function POST(req: NextRequest) {
 
       const newApp: CandidateApplicationItem = {
         id: `app-${Date.now().toString(36)}`,
-        userId: session.userId,
+        userId,
         candidateName: session.fullName,
         email: session.email,
         requisitionId: reqItem.id,
@@ -304,7 +311,7 @@ export async function POST(req: NextRequest) {
 
       await prisma.notification.create({
         data: {
-          userId: session.userId,
+          userId,
           type: "READINESS_ALERT",
           title: `Application Sent: ${reqItem.title} at ${reqItem.company}`,
           message: `Your profile (${fitScore}% fit) was routed to stage: ${initialStage}.`,
@@ -326,7 +333,7 @@ export async function POST(req: NextRequest) {
       if (!session) {
         return NextResponse.json({ error: "Authentication required" }, { status: 401 });
       }
-      const isRecruiter = await resolveIsRecruiter(session.userId);
+      const isRecruiter = await resolveIsRecruiter(session);
       if (!isRecruiter) {
         return NextResponse.json(
           { error: "Recruiter workspace role required for HR actions." },

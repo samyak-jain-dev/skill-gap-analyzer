@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getDb } from "@/lib/db";
+import { ensureSessionUser, getDb } from "@/lib/db";
 import { getSessionFromRequest } from "@/lib/auth";
 import { generatePersonalizedRoadmap } from "@/lib/roadmap-engine";
 import { executeSkillGapAutomation } from "@/lib/automation-engine";
@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json().catch(() => ({}));
     const prisma = await getDb();
+    session.userId = await ensureSessionUser(prisma, session);
 
     if (body?.weeklyStudyHours) {
       await prisma.userProfile.update({
@@ -75,6 +76,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     const prisma = await getDb();
+    session.userId = await ensureSessionUser(prisma, session);
     const task = await prisma.roadmapTask.findFirst({
       where: {
         id: parsed.data.taskId,

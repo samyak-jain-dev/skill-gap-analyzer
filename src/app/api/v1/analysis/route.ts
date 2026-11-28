@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getDb } from "@/lib/db";
+import { ensureSessionUser, getDb } from "@/lib/db";
 import { getSessionFromRequest } from "@/lib/auth";
 import { executeSkillGapAutomation } from "@/lib/automation-engine";
 import { generateCareerRecommendations } from "@/lib/career-mentor";
@@ -32,6 +32,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const prisma = await getDb();
+    session.userId = await ensureSessionUser(prisma, session);
     const [reports, recommendations] = await Promise.all([
       prisma.skillGapReport.findMany({
         where: { userId: session.userId },
@@ -60,6 +61,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const prisma = await getDb();
+    session.userId = await ensureSessionUser(prisma, session);
     const body = await req.json().catch(() => ({}));
 
     if (body?.action === "createRole") {

@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
 
 export const SESSION_COOKIE_NAME = "skillbridge_session";
+export const KNOWN_ACCOUNTS_COOKIE_NAME = "skillbridge_accounts";
 
 function getJwtSecret(): Uint8Array {
   const raw =
@@ -16,10 +17,22 @@ export interface SessionPayload {
   email: string;
   fullName: string;
   role: string;
+  careerStage?: string;
+  targetRoleSlug?: string;
+}
+
+export interface KnownAccountRecord {
+  id: string;
+  email: string;
+  passwordHash: string;
+  fullName: string;
+  role: string;
+  careerStage?: string;
+  targetRoleSlug?: string;
 }
 
 export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, 12);
+  return bcrypt.hash(password, 10);
 }
 
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
@@ -43,6 +56,8 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
       email: String(payload.email),
       fullName: String(payload.fullName || ""),
       role: String(payload.role || "USER"),
+      careerStage: payload.careerStage ? String(payload.careerStage) : undefined,
+      targetRoleSlug: payload.targetRoleSlug ? String(payload.targetRoleSlug) : undefined,
     };
   } catch {
     return null;
@@ -81,4 +96,65 @@ export async function setSessionCookie(token: string) {
 export async function clearSessionCookie() {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE_NAME);
+}
+
+async function readKnownAccountsToken(rawToken?: string): Promise<KnownAccountRecord[]> {
+  if (!rawToken) return [];
+  try {
+    const { payload } = await jwtVerify(rawToken, getJwtSecret());
+    if (!Array.isArray(payload.accounts)) return [];
+    return payload.accounts
+      .filter(
+        (item): item is KnownAccountRecord =>
+          Boolean(item) &&
+          typeof item === "object" &&
+          typeof (item as KnownAccountRecord).id === "string" &&
+          typeof (item as KnownAccountRecord).email === "string" &&
+          typeof (item as KnownAccountRecord).passwordHash === "string"
+      )
+      .slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+
+export async function findKnownAccountFromRequest(
+  req: NextRequest,
+  email: string
+): Promise<KnownAccountRecord | null> {
+  const rawToken = req.cookies.get(KNOWN_ACCOUNTS_COOKIE_NAME)?.value;
+  const accounts = await readKnownAccountsToken(rawToken);
+  const normalized = email.trim().toLowerCase();
+  return accounts.find((a) => a.email.toLowerCase() === normalized) || null;
+}
+
+export async function upsertKnownAccountCookie(
+  record: KnownAccountRecord,
+  req?: NextRequest
+): Promise<void> {
+  const cookieStore = await cookies();
+  const rawExisting =
+    req?.cookies.get(KNOWN_ACCOUNTS_COOKIE_NAME)?.value ??
+    cookieStore.get(KNOWN_ACCOUNTS_COOKIE_NAME)?.value;
+  const existing = await readKnownAccountsToken(rawExisting);
+  const normalizedEmail = record.email.trim().toLowerCase();
+
+  const merged: KnownAccountRecord[] = [
+    { ...record, email: normalizedEmail },
+    ...existing.filter((a) => a.email.toLowerCase() !== normalizedEmail),
+  ].slice(0, 4);
+
+  const signed = await new SignJWT({ accounts: merged })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("30d")
+    .sign(getJwtSecret());
+
+  cookieStore.set(KNOWN_ACCOUNTS_COOKIE_NAME, signed, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30, // 30 days
+  });
 }

@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getDb } from "@/lib/db";
+import { ensureSessionUser, getDb } from "@/lib/db";
 import {
   clearSessionCookie,
+  findKnownAccountFromRequest,
   getSessionFromRequest,
   hashPassword,
   setSessionCookie,
   signSessionToken,
+  upsertKnownAccountCookie,
   verifyPassword,
 } from "@/lib/auth";
 import { checkRateLimit, rateLimitErrorResponse } from "@/lib/rate-limit";
@@ -42,8 +44,9 @@ export async function GET(req: NextRequest) {
     }
 
     const prisma = await getDb();
+    const resolvedUserId = await ensureSessionUser(prisma, session);
     const user = await prisma.user.findUnique({
-      where: { id: session.userId },
+      where: { id: resolvedUserId },
       select: {
         id: true,
         email: true,
@@ -74,7 +77,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const rl = checkRateLimit(req, {
     namespace: "auth",
-    limit: 20,
+    limit: 25,
     windowMs: 5 * 60 * 1000,
   });
   if (!rl.allowed) return rateLimitErrorResponse(rl.resetAt);
@@ -118,6 +121,8 @@ export async function POST(req: NextRequest) {
         email: demoUser.email,
         fullName: demoUser.fullName,
         role: demoUser.role,
+        careerStage: "FRESHER",
+        targetRoleSlug: "full-stack-software-engineer",
       });
       await setSessionCookie(token);
 
@@ -142,17 +147,17 @@ export async function POST(req: NextRequest) {
 
       const normalizedEmail = parsed.data.email.toLowerCase();
       const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
-      if (existing) {
+      const knownCookieAccount = await findKnownAccountFromRequest(req, normalizedEmail);
+      if (existing || knownCookieAccount) {
         return NextResponse.json(
           { error: "An account with this email already exists. Please sign in instead." },
           { status: 409 }
         );
       }
 
+      const roleSlug = parsed.data.targetRoleSlug || "full-stack-software-engineer";
       const targetRole = await prisma.careerRole.findFirst({
-        where: {
-          slug: parsed.data.targetRoleSlug || "full-stack-software-engineer",
-        },
+        where: { slug: roleSlug },
       });
 
       const passwordHash = await hashPassword(parsed.data.password);
@@ -183,7 +188,7 @@ export async function POST(req: NextRequest) {
         data: {
           userId: created.id,
           type: "SKILL_GAP_CHANGE",
-          title: "Welcome to SkillBridge AI Career Mentor!",
+          title: "Welcome to SkillGapAI!",
           message: `Your baseline roadmap for ${targetRole?.title || "Full-Stack Software Engineer"} is ready. Upload your PDF/DOCX resume or rate your current skills to unlock personalized gap scoring.`,
           severity: "INFO",
           actionUrl: "/skills",
@@ -191,13 +196,28 @@ export async function POST(req: NextRequest) {
         },
       });
 
+      const resolvedSlug = targetRole?.slug || roleSlug;
       const token = await signSessionToken({
         userId: created.id,
         email: created.email,
         fullName: created.fullName,
         role: created.role,
+        careerStage: parsed.data.careerStage,
+        targetRoleSlug: resolvedSlug,
       });
       await setSessionCookie(token);
+      await upsertKnownAccountCookie(
+        {
+          id: created.id,
+          email: created.email,
+          passwordHash,
+          fullName: created.fullName,
+          role: created.role,
+          careerStage: parsed.data.careerStage,
+          targetRoleSlug: resolvedSlug,
+        },
+        req
+      );
 
       return NextResponse.json(
         {
@@ -221,9 +241,35 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const user = await prisma.user.findUnique({
-        where: { email: parsed.data.email.toLowerCase() },
+      const normalizedEmail = parsed.data.email.toLowerCase();
+      let user = await prisma.user.findUnique({
+        where: { email: normalizedEmail },
+        include: { profile: { include: { targetRole: true } } },
       });
+
+      // Rehydrate registered user if login hits a fresh serverless isolate
+      if (!user) {
+        const known = await findKnownAccountFromRequest(req, normalizedEmail);
+        if (known) {
+          await ensureSessionUser(
+            prisma,
+            {
+              userId: known.id,
+              email: known.email,
+              fullName: known.fullName,
+              role: known.role,
+              careerStage: known.careerStage,
+              targetRoleSlug: known.targetRoleSlug,
+            },
+            known.passwordHash
+          );
+          user = await prisma.user.findUnique({
+            where: { email: normalizedEmail },
+            include: { profile: { include: { targetRole: true } } },
+          });
+        }
+      }
+
       if (!user) {
         return NextResponse.json(
           { error: "Invalid email or password." },
@@ -249,6 +295,8 @@ export async function POST(req: NextRequest) {
         email: user.email,
         fullName: user.fullName,
         role: user.role,
+        careerStage: user.profile?.careerStage || "FRESHER",
+        targetRoleSlug: user.profile?.targetRole?.slug || "full-stack-software-engineer",
       });
       await setSessionCookie(token);
 

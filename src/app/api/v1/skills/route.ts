@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getDb } from "@/lib/db";
+import { ensureSessionUser, getDb } from "@/lib/db";
 import { getSessionFromRequest } from "@/lib/auth";
 import { computeEffectiveProficiency, parseStoredSkillEvidence } from "@/lib/scoring-engine";
 import { executeSkillGapAutomation } from "@/lib/automation-engine";
@@ -45,6 +45,7 @@ export async function POST(req: NextRequest) {
     }
 
     const prisma = await getDb();
+    session.userId = await ensureSessionUser(prisma, session);
     let targetSkillId = parsed.data.skillId;
 
     if (!targetSkillId && parsed.data.customName) {
@@ -178,6 +179,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     const prisma = await getDb();
+    session.userId = await ensureSessionUser(prisma, session);
     // Strict Object-Level Authorization check
     const existing = await prisma.userSkill.findFirst({
       where: { id: parsed.data.userSkillId, userId: session.userId },
@@ -279,6 +281,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     const prisma = await getDb();
+    session.userId = await ensureSessionUser(prisma, session);
     const existing = await prisma.userSkill.findFirst({
       where: { id, userId: session.userId },
     });

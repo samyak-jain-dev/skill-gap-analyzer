@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { ensureSessionUser, getDb } from "@/lib/db";
 import { getSessionFromRequest } from "@/lib/auth";
 import {
   executeProgressMonitoringWorkflow,
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ processedUsers: results.length, results });
     }
 
-    const userId = session!.userId;
+    const userId = await ensureSessionUser(prisma, session!);
     const action = body?.action || "weekly_progress";
 
     if (action === "recalculate_gaps") {
@@ -71,6 +71,7 @@ export async function PATCH(req: NextRequest) {
 
     const body = await req.json();
     const prisma = await getDb();
+    session.userId = await ensureSessionUser(prisma, session);
 
     if (body?.markAllRead) {
       await prisma.notification.updateMany({

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getDb } from "@/lib/db";
+import { ensureSessionUser, getDb } from "@/lib/db";
 import { getSessionFromRequest } from "@/lib/auth";
 import { checkRateLimit, rateLimitErrorResponse } from "@/lib/rate-limit";
 import { answerCareerMentorQuestion } from "@/lib/career-mentor";
@@ -26,6 +26,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const prisma = await getDb();
+    session.userId = await ensureSessionUser(prisma, session);
 
     if (body?.action === "clear") {
       await prisma.aIConversationHistory.deleteMany({

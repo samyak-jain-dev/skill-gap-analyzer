@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getDb } from "@/lib/db";
-import { getSessionFromRequest, setSessionCookie, signSessionToken } from "@/lib/auth";
+import { ensureSessionUser, getDb } from "@/lib/db";
+import {
+  findKnownAccountFromRequest,
+  getSessionFromRequest,
+  setSessionCookie,
+  signSessionToken,
+  upsertKnownAccountCookie,
+} from "@/lib/auth";
 import { executeSkillGapAutomation } from "@/lib/automation-engine";
 
 const profileUpdateSchema = z.object({
@@ -46,8 +52,10 @@ export async function PUT(req: NextRequest) {
     }
 
     const prisma = await getDb();
+    const userId = await ensureSessionUser(prisma, session);
     const existingProfile = await prisma.userProfile.findUnique({
-      where: { userId: session.userId },
+      where: { userId },
+      include: { targetRole: true },
     });
 
     const roleChanged =
@@ -72,7 +80,7 @@ export async function PUT(req: NextRequest) {
       emailNotifications !== undefined
     ) {
       const updatedUser = await prisma.user.update({
-        where: { id: session.userId },
+        where: { id: userId },
         data: {
           ...(fullName !== undefined ? { fullName } : {}),
           ...(workspaceRole !== undefined ? { role: workspaceRole } : {}),
@@ -88,8 +96,26 @@ export async function PUT(req: NextRequest) {
           email: updatedUser.email,
           fullName: updatedUser.fullName,
           role: updatedUser.role,
+          careerStage:
+            profileFields.careerStage ||
+            existingProfile?.careerStage ||
+            session.careerStage,
+          targetRoleSlug:
+            existingProfile?.targetRole?.slug || session.targetRoleSlug,
         });
         await setSessionCookie(refreshedToken);
+
+        const known = await findKnownAccountFromRequest(req, updatedUser.email);
+        if (known) {
+          await upsertKnownAccountCookie(
+            {
+              ...known,
+              fullName: updatedUser.fullName,
+              role: updatedUser.role,
+            },
+            req
+          );
+        }
       }
     }
 
@@ -99,9 +125,9 @@ export async function PUT(req: NextRequest) {
     }
 
     const updatedProfile = await prisma.userProfile.upsert({
-      where: { userId: session.userId },
+      where: { userId },
       create: {
-        userId: session.userId,
+        userId,
         headline: profileFields.headline || "",
         bio: profileFields.bio || "",
         location: profileFields.location || "",
@@ -144,9 +170,21 @@ export async function PUT(req: NextRequest) {
       include: { targetRole: true },
     });
 
+    if (roleChanged && updatedProfile.targetRole) {
+      const refreshedToken = await signSessionToken({
+        userId,
+        email: session.email,
+        fullName: fullName || session.fullName,
+        role: workspaceRole || session.role,
+        careerStage: updatedProfile.careerStage,
+        targetRoleSlug: updatedProfile.targetRole.slug,
+      });
+      await setSessionCookie(refreshedToken);
+    }
+
     const report = await executeSkillGapAutomation({
       prisma,
-      userId: session.userId,
+      userId,
       triggerSource: roleChanged ? "CAREER_GOAL_CHANGED" : "PROFILE_UPDATED",
       regenerateRoadmap: roleChanged || hoursChanged,
     });
@@ -154,7 +192,7 @@ export async function PUT(req: NextRequest) {
     if (roleChanged && updatedProfile.targetRole) {
       await prisma.notification.create({
         data: {
-          userId: session.userId,
+          userId,
           type: "ROADMAP_UPDATED",
           title: `Roadmap Adapted to ${updatedProfile.targetRole.title}`,
           message: `Your target role changed to ${updatedProfile.targetRole.title}. Skill-Match (${report?.skillMatchPercent ?? 0}%) and weekly tasks were updated.`,

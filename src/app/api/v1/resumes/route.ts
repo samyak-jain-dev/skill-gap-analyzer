@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { ensureSessionUser, getDb } from "@/lib/db";
 import { getSessionFromRequest } from "@/lib/auth";
 import { checkRateLimit, rateLimitErrorResponse } from "@/lib/rate-limit";
 import { analyzeUploadedResume, ExtractedResumePayload } from "@/lib/resume-parser";
@@ -26,6 +26,7 @@ export async function POST(req: NextRequest) {
   try {
     const contentType = req.headers.get("content-type") || "";
     const prisma = await getDb();
+    session.userId = await ensureSessionUser(prisma, session);
 
     // Branch A: Confirm & Apply Extracted Resume Data after user review/corrections
     if (contentType.includes("application/json")) {

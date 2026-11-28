@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getDb } from "@/lib/db";
+import { ensureSessionUser, getDb } from "@/lib/db";
 import { getSessionFromRequest } from "@/lib/auth";
 import {
   getAiEngineStatus,
@@ -64,8 +64,9 @@ export async function PUT(req: NextRequest) {
       parsed.data.emailNotifications !== undefined
     ) {
       const prisma = await getDb();
+      const userId = await ensureSessionUser(prisma, session);
       await prisma.user.update({
-        where: { id: session.userId },
+        where: { id: userId },
         data: {
           ...(parsed.data.preferredTheme !== undefined
             ? { preferredTheme: parsed.data.preferredTheme }
