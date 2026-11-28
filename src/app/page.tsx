@@ -1,9 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { DashboardPayload, DashboardSectionId } from "@/types/dashboard";
+import { AtsAuditResult, DashboardPayload, DashboardSectionId } from "@/types/dashboard";
 import { AuthLanding } from "@/components/auth/auth-landing";
 import { SidebarShell } from "@/components/dashboard/sidebar-shell";
+import { SkillGapHomeGateway } from "@/components/skillgap/home-gateway";
+import { MilestonesWorkflow } from "@/components/skillgap/milestones-workflow";
+import { AtsCheckerSection } from "@/components/skillgap/ats-checker-section";
+import { ResumeBuilderSection } from "@/components/skillgap/resume-builder-section";
+import {
+  StudentWorkstationSection,
+  HrCommandCenterSection,
+} from "@/components/skillgap/student-hr-portals";
+import { FeedbackSection, ContactSection } from "@/components/skillgap/support-pages";
 import { OverviewSection } from "@/components/dashboard/overview-section";
 import { SkillsResumeSection } from "@/components/dashboard/skills-resume-section";
 import { GapAnalysisSection } from "@/components/dashboard/gap-analysis-section";
@@ -17,6 +26,17 @@ import { ProfileSettingsSection } from "@/components/dashboard/profile-settings-
 import { AssessmentModal } from "@/components/dashboard/assessment-modal";
 
 const VALID_SECTIONS = new Set<DashboardSectionId>([
+  "home",
+  "m1",
+  "m2",
+  "m3",
+  "m4",
+  "ats",
+  "resume-builder",
+  "student-hub",
+  "hr-portal",
+  "feedback",
+  "contact",
   "overview",
   "skills",
   "gap-analysis",
@@ -29,11 +49,12 @@ const VALID_SECTIONS = new Set<DashboardSectionId>([
   "settings",
 ]);
 
-export default function SkillBridgeApp() {
+export default function SkillGapAiPlatform() {
   const [data, setData] = React.useState<DashboardPayload | null>(null);
   const [loading, setLoading] = React.useState(true);
-  const [activeSection, setActiveSection] = React.useState<DashboardSectionId>("overview");
+  const [activeSection, setActiveSection] = React.useState<DashboardSectionId>("home");
   const [quizSkillId, setQuizSkillId] = React.useState<string | null>(null);
+  const [sharedAudit, setSharedAudit] = React.useState<AtsAuditResult | null>(null);
 
   const loadDashboard = React.useCallback(async () => {
     try {
@@ -64,6 +85,7 @@ export default function SkillBridgeApp() {
       const url = new URL(window.location.href);
       url.searchParams.set("section", section);
       window.history.replaceState({}, "", url.toString());
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }, []);
 
@@ -82,17 +104,17 @@ export default function SkillBridgeApp() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "logout" }),
     });
-    setActiveSection("overview");
+    setActiveSection("home");
     await loadDashboard();
   };
 
   if (loading || !data) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex min-h-screen items-center justify-center bg-[#020617] text-slate-100">
         <div className="space-y-3 text-center">
-          <div className="mx-auto h-9 w-9 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          <p className="text-sm font-medium text-muted-foreground">
-            Initializing SkillBridge AI & PostgreSQL Engine...
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#3b82f6] border-t-transparent" />
+          <p className="text-sm font-semibold text-slate-400">
+            Initializing SkillGapAI &amp; PostgreSQL Intelligence Engine...
           </p>
         </div>
       </div>
@@ -126,6 +148,53 @@ export default function SkillBridgeApp() {
         onTargetRoleChange={handleTargetRoleChange}
         onLogout={handleLogout}
       >
+        {activeSection === "home" ? (
+          <SkillGapHomeGateway data={data} onNavigate={handleNavigate} />
+        ) : null}
+
+        {activeSection === "m1" ||
+        activeSection === "m2" ||
+        activeSection === "m3" ||
+        activeSection === "m4" ? (
+          <MilestonesWorkflow
+            step={activeSection}
+            data={data}
+            sharedAudit={sharedAudit}
+            onSharedAuditChange={setSharedAudit}
+            onNavigate={handleNavigate}
+            onRefresh={loadDashboard}
+            onStartQuiz={(id) => setQuizSkillId(id)}
+          />
+        ) : null}
+
+        {activeSection === "ats" ? (
+          <AtsCheckerSection
+            data={data}
+            sharedAudit={sharedAudit}
+            onSharedAuditChange={setSharedAudit}
+            onNavigate={handleNavigate}
+          />
+        ) : null}
+
+        {activeSection === "resume-builder" ? (
+          <ResumeBuilderSection data={data} onNavigate={handleNavigate} />
+        ) : null}
+
+        {activeSection === "student-hub" ? (
+          <StudentWorkstationSection
+            data={data}
+            onNavigate={handleNavigate}
+            onRefresh={loadDashboard}
+            onStartQuiz={(id) => setQuizSkillId(id)}
+          />
+        ) : null}
+
+        {activeSection === "hr-portal" ? <HrCommandCenterSection /> : null}
+
+        {activeSection === "feedback" ? <FeedbackSection data={data} /> : null}
+
+        {activeSection === "contact" ? <ContactSection data={data} /> : null}
+
         {activeSection === "overview" ? (
           <OverviewSection
             data={data}

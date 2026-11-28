@@ -2,14 +2,13 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SkillBridge AI — Intelligent Skill Gap Analyzer & Career Automation",
+  title: "SkillGapAI — AI-Powered Skill Gap Analyzer, ATS & Resume Superpowers",
   description:
-    "AI-powered Skill Gap Analyzer, Resume Intelligence, Job Description Compatibility Engine, and Self-Adapting Career Roadmaps.",
+    "AI-powered skill gap analysis, ATS score checker, AI resume builder, student workstation, and enterprise HR command center.",
 };
 
-// Modern Web Guidance (`dark-mode`): Emit <meta name="color-scheme" content="light dark"> in <head>
 export const viewport: Viewport = {
-  colorScheme: "light dark",
+  colorScheme: "dark light",
   width: "device-width",
   initialScale: 1,
 };
@@ -20,7 +19,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="dark" suppressHydrationWarning>
       <body className="min-h-screen bg-background font-sans text-foreground">
         {children}
       </body>

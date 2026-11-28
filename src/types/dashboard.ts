@@ -1,4 +1,15 @@
 export type DashboardSectionId =
+  | "home"
+  | "m1"
+  | "m2"
+  | "m3"
+  | "m4"
+  | "ats"
+  | "resume-builder"
+  | "student-hub"
+  | "hr-portal"
+  | "feedback"
+  | "contact"
   | "overview"
   | "skills"
   | "gap-analysis"
@@ -346,6 +357,46 @@ export interface RecommendationsDTO {
   }>;
   certifications: Array<{ name: string; provider: string; url: string; level: string }>;
   portfolioProjects: Array<{ title: string; difficulty: string; skills: string[]; outcome: string }>;
+}
+
+export interface AtsAuditResult {
+  fileName: string;
+  candidateName: string;
+  emailDetected: string | null;
+  phoneDetected: string | null;
+  wordCount: number;
+  jdWordCount: number;
+  readTimeMinutes: number;
+  avgSentenceWords: number;
+  atsScore: number;
+  resumeHealthScore: number;
+  jdClarityScore: number;
+  preScreenMatch: number;
+  benchmarks: {
+    formatting: number;
+    contentImpact: number;
+    structureCompleteness: number;
+    keywordAlignment: number;
+  };
+  parsingEfficiency: {
+    pdfLayering: number;
+    textExtraction: number;
+    contactConfidence: number;
+  };
+  sections: Record<string, boolean>;
+  powerVerbsUsed: string[];
+  clichesDetected: string[];
+  quantifiedMetrics: string[];
+  resumeSkills: Array<{ name: string; slug: string; category: string; confidence: number }>;
+  jdSkills: Array<{ name: string; slug: string; category: string; confidence: number }>;
+  matchedKeywords: Array<{ name: string; slug: string; category: string; confidence: number }>;
+  missingKeywords: Array<{ name: string; slug: string; category: string; confidence: number }>;
+  additionalSkills: Array<{ name: string; slug: string; category: string; confidence: number }>;
+  issues: string[];
+  passedChecks: string[];
+  aiExecutiveTip: string;
+  rawResumeText: string;
+  rawJdText: string;
 }
 
 export interface DashboardPayload {

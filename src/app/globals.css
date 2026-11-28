@@ -2,53 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Modern Web Guidance (dark-mode & physics-based-easing): Root color-scheme + reusable physics spring easing */
+/* SkillGapAI Dark Obsidian & Royal Blue Design System (with light override support) */
 :root {
-  color-scheme: light dark;
-  --background: 220 45% 98.5%;
-  --foreground: 217 77% 10%;
-  --card: 0 0% 100%;
-  --card-foreground: 217 77% 10%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 217 77% 10%;
-  --primary: 221 83% 53%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 218 42% 95%;
-  --secondary-foreground: 217 77% 12%;
-  --muted: 218 38% 95%;
-  --muted-foreground: 215 18% 42%;
-  --accent: 221 75% 95%;
-  --accent-foreground: 221 83% 43%;
-  --destructive: 0 78% 54%;
+  color-scheme: dark light;
+  --background: 229 84% 4.9%; /* #020617 */
+  --foreground: 210 40% 96%;
+  --card: 222 47% 8.5%; /* #0b1120 */
+  --card-foreground: 210 40% 96%;
+  --popover: 222 47% 9%;
+  --popover-foreground: 210 40% 96%;
+  --primary: 217 91% 60%; /* #3b82f6 */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 217 33% 15%;
+  --secondary-foreground: 210 40% 96%;
+  --muted: 217 33% 13.5%;
+  --muted-foreground: 215 20% 65%;
+  --accent: 217 45% 18%;
+  --accent-foreground: 213 94% 78%;
+  --destructive: 0 84% 60%;
   --destructive-foreground: 210 40% 98%;
-  --border: 216 28% 88%;
-  --input: 216 28% 88%;
-  --ring: 221 83% 53%;
+  --border: 215 28% 17%; /* #1f2937 */
+  --input: 215 28% 18%;
+  --ring: 217 91% 60%;
   --radius: 0.875rem;
 
-  /* SkillAnalytic-inspired vibrant category tokens */
-  --sa-ink: #06162f;
-  --sa-blue: #2463eb;
-  --sa-green: #5dab00;
-  --sa-gold: #f6b73c;
-  --sa-purple: #7c3aed;
-  --sa-orange: #f97316;
-  --sa-teal: #14b8a6;
-
-  /* Physics-based spring curve (linear() with gentle overshoot settle) */
   --spring-easing: linear(
     0, 0.009 0.8%, 0.038 1.7%, 0.154 3.6%, 0.806 11.4%, 1.015 14.8%,
     1.088 17.3%, 1.108 19.4%, 1.096 22.1%, 1.032 28.4%, 0.992 34.7%,
     0.988 40.2%, 1.003 52.5%, 0.999 68%, 1
   );
 
-  --brand-accent-light: #2463eb;
-  --brand-accent-dark: #60a5fa;
-  --accent-color-token: var(--brand-accent-light);
-  --scrollbar-track: #f1f5f9;
-  --scrollbar-thumb: #64748b;
-
-  accent-color: var(--accent-color-token);
+  --scrollbar-track: #020617;
+  --scrollbar-thumb: #334155;
+  accent-color: #3b82f6;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
@@ -58,81 +44,32 @@
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    --background: 222 48% 6.5%;
-    --foreground: 213 31% 96%;
-    --card: 222 42% 9.5%;
-    --card-foreground: 213 31% 96%;
-    --popover: 222 42% 9.5%;
-    --popover-foreground: 213 31% 96%;
-    --primary: 217 91% 64%;
-    --primary-foreground: 224 47% 9%;
-    --secondary: 222 32% 15.5%;
-    --secondary-foreground: 213 31% 96%;
-    --muted: 222 32% 14.5%;
-    --muted-foreground: 215 20% 69%;
-    --accent: 222 38% 18%;
-    --accent-foreground: 217 91% 76%;
-    --destructive: 0 72% 56%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 220 26% 19.5%;
-    --input: 220 26% 19.5%;
-    --ring: 217 91% 64%;
-    --accent-color-token: var(--brand-accent-dark);
-    --scrollbar-track: #0f172a;
-    --scrollbar-thumb: #64748b;
-  }
+html.light {
+  color-scheme: light;
+  --background: 220 45% 98%;
+  --foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --primary: 217 91% 55%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 214 32% 94%;
+  --secondary-foreground: 222 47% 14%;
+  --muted: 214 32% 94%;
+  --muted-foreground: 215 16% 42%;
+  --accent: 217 75% 94%;
+  --accent-foreground: 217 85% 40%;
+  --border: 214 28% 86%;
+  --input: 214 28% 86%;
+  --scrollbar-track: #f1f5f9;
+  --scrollbar-thumb: #94a3b8;
 }
 
 html {
   scroll-behavior: smooth;
   @media (prefers-reduced-motion: reduce) {
     scroll-behavior: auto;
-  }
-}
-
-html.light {
-  color-scheme: light;
-}
-
-html.dark {
-  color-scheme: dark;
-  --background: 222 48% 6.5%;
-  --foreground: 213 31% 96%;
-  --card: 222 42% 9.5%;
-  --card-foreground: 213 31% 96%;
-  --popover: 222 42% 9.5%;
-  --popover-foreground: 213 31% 96%;
-  --primary: 217 91% 64%;
-  --primary-foreground: 224 47% 9%;
-  --secondary: 222 32% 15.5%;
-  --secondary-foreground: 213 31% 96%;
-  --muted: 222 32% 14.5%;
-  --muted-foreground: 215 20% 69%;
-  --accent: 222 38% 18%;
-  --accent-foreground: 217 91% 76%;
-  --destructive: 0 72% 56%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 220 26% 19.5%;
-  --input: 220 26% 19.5%;
-  --ring: 217 91% 64%;
-  --accent-color-token: var(--brand-accent-dark);
-  --scrollbar-track: #0f172a;
-  --scrollbar-thumb: #64748b;
-}
-
-@supports not (scrollbar-color: auto) {
-  *::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  *::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-    border-radius: 9999px;
-  }
-  *::-webkit-scrollbar-track {
-    background: var(--scrollbar-track);
   }
 }
 
@@ -147,153 +84,177 @@ html.dark {
 }
 
 /* ==========================================================================
-   3D Tactile Physics-Spring Buttons (.btn-3d)
-   Compositor-friendly transform + specular rim highlight + smooth press feel
+   SkillGapAI Signature Surfaces, Journey Cards & Neon Superpower Cards
    ========================================================================== */
-.btn-3d {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  /* Non-motion color/shadow transitions stay enabled even under reduced motion */
+.sg-hero-bg {
+  background:
+    radial-gradient(45rem 30rem at 80% 45%, rgb(30 58 138 / 0.55), transparent 62%),
+    radial-gradient(38rem 26rem at 12% 18%, rgb(15 23 42 / 0.9), transparent 65%),
+    #020617;
+}
+
+.sg-milestone-banner {
+  background: linear-gradient(120deg, #2563eb 0%, #1e40af 60%, #1e3a8a 100%);
+  box-shadow: 0 18px 45px -12px rgb(37 99 235 / 0.42);
+}
+
+.sg-journey-card {
+  background: rgb(15 23 42 / 0.65);
+  backdrop-filter: blur(12px);
+  border-radius: 1.25rem;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.28);
   transition:
-    background-color 0.24s ease,
-    color 0.24s ease,
-    border-color 0.24s ease,
-    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.3s ease;
 
   @media (prefers-reduced-motion: no-preference) {
     transition:
       transform 0.48s var(--spring-easing),
-      background-color 0.24s ease,
-      color 0.24s ease,
-      border-color 0.24s ease,
-      box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      background-color 0.25s ease,
+      border-color 0.25s ease,
+      box-shadow 0.3s ease;
   }
 }
 
-.btn-3d::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(
-    115deg,
-    transparent 20%,
-    rgb(255 255 255 / 0.22) 48%,
-    transparent 76%
-  );
-  transform: translate3d(-120%, 0, 0);
-  pointer-events: none;
+.sg-journey-card:hover {
+  background: rgb(30 41 59 / 0.85);
+  border-color: #3b82f6;
+  box-shadow: 0 20px 50px rgb(59 130 246 / 0.18);
 
   @media (prefers-reduced-motion: no-preference) {
-    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translate3d(0, -8px, 0);
   }
 }
 
-.btn-3d:hover:not(:disabled)::before {
+/* Powerful Career Superpowers: Neon Gradient Border + Glowing Icon Orb */
+.sg-superpower-resume {
+  padding: 1px;
+  border-radius: 1.5rem;
+  background: linear-gradient(135deg, rgb(168 85 247 / 0.55), rgb(59 130 246 / 0.55));
+  box-shadow: 0 20px 60px -15px rgb(168 85 247 / 0.24);
+}
+
+.sg-superpower-ats {
+  padding: 1px;
+  border-radius: 1.5rem;
+  background: linear-gradient(135deg, rgb(16 185 129 / 0.55), rgb(14 165 233 / 0.55));
+  box-shadow: 0 20px 60px -15px rgb(16 185 129 / 0.24);
+}
+
+.sg-superpower-inner {
+  position: relative;
+  overflow: hidden;
+  border-radius: calc(1.5rem - 1px);
+  background: linear-gradient(145deg, rgb(15 23 42 / 0.94), rgb(2 6 23 / 0.98));
+  backdrop-filter: blur(20px);
+}
+
+/* 3D Animated Laser Resume Scanner in Hero */
+@keyframes sg-laser-sweep {
+  0%,
+  100% {
+    transform: translate3d(0, 12px, 0);
+  }
+  50% {
+    transform: translate3d(0, 260px, 0);
+  }
+}
+
+@keyframes sg-pill-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 28px);
+  }
+  50% {
+    transform: translate3d(0, -7px, 34px);
+  }
+}
+
+.sg-laser-line {
   @media (prefers-reduced-motion: no-preference) {
-    transform: translate3d(120%, 0, 0);
+    animation: sg-laser-sweep 3.8s ease-in-out infinite;
+  }
+}
+
+.sg-floating-pill {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: sg-pill-float 4.8s ease-in-out infinite;
+  }
+}
+
+[data-motion-paused="true"] .sg-laser-line,
+[data-motion-paused="true"] .sg-floating-pill {
+  animation-play-state: paused;
+}
+
+/* Physics-Spring Tactile Buttons */
+.btn-3d {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    background-color 0.22s ease,
+    color 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.28s ease;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      transform 0.45s var(--spring-easing),
+      background-color 0.22s ease,
+      color 0.22s ease,
+      border-color 0.22s ease,
+      box-shadow 0.28s ease;
   }
 }
 
 .btn-3d:hover:not(:disabled) {
   @media (prefers-reduced-motion: no-preference) {
-    transform: translate3d(0, -2.5px, 0) scale(1.015);
+    transform: translate3d(0, -2px, 0) scale(1.012);
   }
 }
 
 .btn-3d:active:not(:disabled) {
   @media (prefers-reduced-motion: no-preference) {
-    transform: translate3d(0, 1.5px, 0) scale(0.975);
-    transition-duration: 0.14s;
+    transform: translate3d(0, 1.5px, 0) scale(0.978);
+    transition-duration: 0.12s;
   }
 }
 
 .btn-3d-primary {
+  background-color: #3b82f6;
+  color: #ffffff;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.28),
-    0 10px 24px -6px rgb(36 99 235 / 0.42),
-    0 3px 0 0 rgb(29 78 216 / 0.85);
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 8px 22px -4px rgb(59 130 246 / 0.45);
 }
 
 .btn-3d-primary:hover:not(:disabled) {
+  background-color: #2563eb;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.35),
-    0 18px 34px -6px rgb(36 99 235 / 0.52),
-    0 4px 0 0 rgb(29 78 216 / 0.9);
+    inset 0 1px 0 rgb(255 255 255 / 0.32),
+    0 14px 28px -4px rgb(59 130 246 / 0.58);
 }
 
-.btn-3d-primary:active:not(:disabled) {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    0 6px 14px -4px rgb(36 99 235 / 0.4),
-    0 1px 0 0 rgb(29 78 216 / 0.9);
-}
-
-/* SkillAnalytic-inspired deep navy -> vibrant lime-emerald morph CTA */
 .btn-3d-emerald {
-  background-color: #06162f;
+  background-color: #10b981;
   color: #ffffff;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
-    0 18px 38px -8px rgb(6 22 47 / 0.34),
-    0 3px 0 0 #020817;
-}
-
-html.dark .btn-3d-emerald {
-  background-color: #5dab00;
-  color: #ffffff;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.3),
-    0 18px 38px -8px rgb(93 171 0 / 0.38),
-    0 3px 0 0 #3f7500;
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 10px 24px -4px rgb(16 185 129 / 0.42);
 }
 
 .btn-3d-emerald:hover:not(:disabled) {
-  background-color: #5dab00;
-  color: #ffffff;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.35),
-    0 22px 44px -8px rgb(93 171 0 / 0.44),
-    0 4px 0 0 #3f7500;
+  background-color: #059669;
 }
 
 .btn-3d-surface {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.6),
-    0 6px 16px -4px rgb(15 23 42 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 
-html.dark .btn-3d-surface {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    0 8px 20px -4px rgb(0 0 0 / 0.35);
-}
-
-/* ==========================================================================
-   3D Perspective Tilt Stage, Specular Glare & Atmospheric Hero Mesh
-   ========================================================================== */
-.sa-hero-surface {
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(48rem 28rem at 12% 14%, rgb(93 171 0 / 0.14), transparent 70%),
-    radial-gradient(52rem 32rem at 85% 18%, rgb(36 99 235 / 0.18), transparent 72%),
-    radial-gradient(42rem 28rem at 68% 88%, rgb(124 58 237 / 0.13), transparent 72%),
-    hsl(var(--background));
-}
-
-.sa-hero-grid-overlay {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, rgb(36 99 235 / 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(36 99 235 / 0.06) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.72), transparent 82%);
-}
-
+/* 3D Perspective Tilt Stage */
 .tilt-3d-stage {
   perspective: 1150px;
 }
@@ -306,14 +267,14 @@ html.dark .btn-3d-surface {
   --glare-opacity: 0;
   position: relative;
   transform-style: preserve-3d;
-  transition: box-shadow 0.35s ease, border-color 0.28s ease;
+  transition: box-shadow 0.3s ease, border-color 0.25s ease;
 
   @media (prefers-reduced-motion: no-preference) {
     transform: rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0);
     transition:
       transform 0.42s var(--spring-easing),
-      box-shadow 0.35s ease,
-      border-color 0.28s ease;
+      box-shadow 0.3s ease,
+      border-color 0.25s ease;
   }
 }
 
@@ -325,176 +286,36 @@ html.dark .btn-3d-surface {
   opacity: var(--glare-opacity);
   background: radial-gradient(
     360px circle at var(--glare-x) var(--glare-y),
-    rgb(255 255 255 / 0.26),
+    rgb(96 165 250 / 0.16),
     transparent 65%
   );
-  transition: opacity 0.3s ease;
-}
-
-html.dark .tilt-3d-glare {
-  background: radial-gradient(
-    360px circle at var(--glare-x) var(--glare-y),
-    rgb(96 165 250 / 0.18),
-    transparent 65%
-  );
+  transition: opacity 0.28s ease;
 }
 
 .depth-layer-1 {
   transform: translateZ(18px);
 }
-
 .depth-layer-2 {
   transform: translateZ(34px);
 }
-
 .depth-layer-3 {
   transform: translateZ(52px);
 }
 
-/* Continuous 3D orbital ambient float — opt-in via prefers-reduced-motion: no-preference and pauseable */
-@keyframes float-3d-slow {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 38px) rotateX(0deg);
-  }
-  50% {
-    transform: translate3d(0, -8px, 46px) rotateX(2deg);
-  }
-}
-
-@keyframes orbit-tilt-pulse {
-  0%,
-  100% {
-    transform: translate3d(0, 0, -18px) rotate(-4deg) scale(1);
-  }
-  50% {
-    transform: translate3d(0, 4px, -18px) rotate(-2deg) scale(1.015);
-  }
-}
-
-.sa-float-badge {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: float-3d-slow 6s ease-in-out infinite;
-  }
-}
-
-.sa-float-badge-delayed {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: float-3d-slow 7.2s ease-in-out -3.2s infinite;
-  }
-}
-
-.sa-orbit-ring {
-  transform: rotate(-4deg);
-  @media (prefers-reduced-motion: no-preference) {
-    animation: orbit-tilt-pulse 9s ease-in-out infinite;
-  }
-}
-
-[data-motion-paused="true"] .sa-float-badge,
-[data-motion-paused="true"] .sa-float-badge-delayed,
-[data-motion-paused="true"] .sa-orbit-ring {
-  animation-play-state: paused;
-}
-
-/* ==========================================================================
-   #assessment-categories 5-Pillar 3D Cards & Scroll Entry Reveal
-   ========================================================================== */
-.sa-category-card {
-  --cat-accent: #2463eb;
-  position: relative;
-  overflow: hidden;
-  border-radius: 1.65rem;
-  border: 1px solid hsl(var(--border));
-  background: hsl(var(--card));
-  box-shadow: 0 14px 36px -10px rgb(8 23 47 / 0.08);
-  transition:
-    border-color 0.28s ease,
-    box-shadow 0.35s ease;
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition:
-      transform 0.5s var(--spring-easing),
-      border-color 0.28s ease,
-      box-shadow 0.35s ease;
-  }
-}
-
-.sa-category-card::before {
-  content: "";
-  position: absolute;
-  right: -4.25rem;
-  top: -4.25rem;
-  width: 11rem;
-  height: 11rem;
-  border-radius: 9999px;
-  background: var(--cat-accent);
-  opacity: 0.14;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition:
-      transform 0.55s var(--spring-easing),
-      opacity 0.3s ease;
-  }
-}
-
-.sa-category-card:hover {
-  border-color: color-mix(in srgb, var(--cat-accent) 52%, transparent);
-  box-shadow: 0 26px 54px -14px rgb(8 23 47 / 0.18);
-
-  @media (prefers-reduced-motion: no-preference) {
-    transform: translate3d(0, -8px, 0);
-  }
-}
-
-.sa-category-card:hover::before {
-  opacity: 0.24;
-  @media (prefers-reduced-motion: no-preference) {
-    transform: scale(1.22);
-  }
-}
-
-/* Scroll-Driven Entry Reveal (Modern Web Guidance `scroll-entry-exit-effects`) */
-@media (prefers-reduced-motion: no-preference) {
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    @keyframes card-3d-entry {
-      from {
-        opacity: 0.35;
-        transform: translate3d(0, 26px, 0) scale(0.96);
-      }
-      to {
-        opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1);
-      }
-    }
-
-    .scroll-3d-reveal {
-      animation: card-3d-entry auto linear backwards;
-      animation-timeline: view(block);
-      animation-range: entry 0% entry 32%;
-    }
-  }
-}
-
-/* Modern Web Guidance (dialog): Prevent page scroll chaining under modal <dialog> */
+/* Native Dialog, Tabs & Responsive Table (Modern Web Guidance) */
 dialog:modal {
   overscroll-behavior: contain;
 }
-
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgb(9 13 24 / 0.62);
-  backdrop-filter: blur(4px);
+  background: rgb(2 6 23 / 0.72);
+  backdrop-filter: blur(5px);
 }
 
-/* Modern Web Guidance (tabs): Accessible shape indicator via border-block-end */
 [role="tab"] {
   position: relative;
 }
-
 [role="tab"][aria-selected="true"]::after {
   content: "";
   position: absolute;
@@ -503,25 +324,21 @@ dialog::backdrop {
   border-radius: 2px;
 }
 
-/* Modern Web Guidance (responsive-table): Container query adaptive table with sticky headers */
 .mwg-table-wrapper {
   overflow: auto;
   max-inline-size: 100%;
   container-type: inline-size;
 }
-
 .mwg-table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
 }
-
 .mwg-table thead {
   position: sticky;
   inset-block-start: 0;
   z-index: 2;
 }
-
 .mwg-table tbody th {
   position: sticky;
   inset-inline-start: 0;
@@ -538,11 +355,9 @@ dialog::backdrop {
   .mwg-table td {
     display: block;
   }
-
   .mwg-table thead {
     display: none;
   }
-
   .mwg-table tr {
     margin-block-end: 0.875rem;
     border: 1px solid hsl(var(--border));
@@ -550,7 +365,6 @@ dialog::backdrop {
     overflow: hidden;
     background: hsl(var(--card));
   }
-
   .mwg-table tbody th {
     position: sticky;
     inset-block-start: 0;
@@ -559,16 +373,13 @@ dialog::backdrop {
     padding: 0.75rem 1rem;
     border-block-end: 1px solid hsl(var(--border));
   }
-
   .mwg-table td {
     padding: 0.625rem 1rem;
     border-block-end: 1px solid hsl(var(--border) / 0.5);
   }
-
   .mwg-table td:last-child {
     border-block-end: 0;
   }
-
   .mwg-table td[data-col-label]::before {
     content: attr(data-col-label) ": ";
     font-weight: 600;
@@ -577,9 +388,9 @@ dialog::backdrop {
   }
 }
 
-/* Modern Web Guidance (navigation-drawer): Top-layer swipeable mobile navigation drawer using svh */
+/* Off-Canvas SkillGapAI Custom Sidebar Drawer */
 dialog.mwg-drawer {
-  --drawer-width: min(20rem, 84dvw, 100dvw - 24px);
+  --drawer-width: min(21.25rem, 86dvw, 100dvw - 20px);
   --drawer-backdrop: 1;
   inset: 0;
   width: auto;
@@ -592,12 +403,10 @@ dialog.mwg-drawer {
   border: 0;
   overflow: visible;
 }
-
 dialog.mwg-drawer::backdrop {
   background: #020617;
-  opacity: calc(var(--drawer-backdrop) * 0.6);
+  opacity: 0.68;
 }
-
 .mwg-drawer-scroller {
   position: relative;
   display: grid;
@@ -607,53 +416,41 @@ dialog.mwg-drawer::backdrop {
   scrollbar-width: none;
   scroll-snap-type: x mandatory;
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .mwg-drawer-scroller {
-    scroll-behavior: smooth;
-  }
-}
-
 .mwg-drawer-scroller::after {
   content: "";
   scroll-snap-align: end;
 }
-
 .mwg-drawer-sheet {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto 1fr auto;
   height: 100svh;
-  background: hsl(var(--card));
-  color: hsl(var(--card-foreground));
-  border-inline-end: 1px solid hsl(var(--border));
+  background: linear-gradient(180deg, #0f172a 0%, #020617 100%);
+  color: #f1f5f9;
+  border-inline-end: 1px solid rgb(255 255 255 / 0.1);
   overflow-y: auto;
   scroll-snap-align: start;
-  scrollbar-width: none;
+  scrollbar-width: thin;
 }
 
-@supports (animation-timeline: scroll()) {
-  @property --drawer-backdrop {
-    syntax: "<number>";
-    inherits: true;
-    initial-value: 0;
-  }
+.sa-category-card {
+  border-radius: 1.25rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: linear-gradient(155deg, rgb(15 23 42 / 0.88), rgb(2 6 23 / 0.95));
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.35);
+}
 
-  dialog.mwg-drawer {
-    timeline-scope: --drawer-fade;
-    animation: fade-drawer-backdrop linear both;
-    animation-timeline: --drawer-fade;
-  }
+.sa-category-card:hover {
+  border-color: var(--cat-accent, #3b82f6);
+}
 
-  .mwg-drawer-scroller {
-    scroll-timeline: --drawer-fade x;
+@media print {
+  header,
+  dialog,
+  .no-print {
+    display: none !important;
   }
-
-  @keyframes fade-drawer-backdrop {
-    0% {
-      --drawer-backdrop: 1;
-    }
-    100% {
-      --drawer-backdrop: 0;
-    }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
   }
 }
